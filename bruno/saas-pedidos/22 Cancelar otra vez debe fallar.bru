@@ -1,0 +1,31 @@
+meta {
+  name: 22 Cancelar otra vez (debe fallar)
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoCancelar}}/estado
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "estado": "cancelado"
+  }
+}
+
+tests {
+  test("409", function () {
+    expect(res.status).to.equal(409);
+  });
+}

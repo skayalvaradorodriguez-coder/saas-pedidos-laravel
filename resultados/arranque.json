@@ -1,0 +1,30 @@
+{
+    "fecha":  "2026-12-06 01:15:30",
+    "equipo":  "SKAY",
+    "docker":  "29.5.3",
+    "primera_construccion":  {
+                                 "construccion_imagen_seg":  117.6,
+                                 "arranque_tras_construccion_seg":  19.65,
+                                 "total_hasta_health_seg":  137.24,
+                                 "postgres_healthy_desde_inicio_seg":  129.33,
+                                 "nota":  "Incluye descarga de imagenes base, creacion del volumen de PostgreSQL, migraciones y seed inicial."
+                             },
+    "arranques_posteriores":  [
+                                  {
+                                      "repeticion":  1,
+                                      "total_hasta_health_seg":  8.91,
+                                      "postgres_healthy_seg":  6.58
+                                  },
+                                  {
+                                      "repeticion":  2,
+                                      "total_hasta_health_seg":  8.9,
+                                      "postgres_healthy_seg":  6.41
+                                  },
+                                  {
+                                      "repeticion":  3,
+                                      "total_hasta_health_seg":  8.6,
+                                      "postgres_healthy_seg":  6.61
+                                  }
+                              ],
+    "arranque_posterior_mediana_seg":  8.9
+}

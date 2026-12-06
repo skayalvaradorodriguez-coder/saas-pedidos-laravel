@@ -1,0 +1,32 @@
+meta {
+  name: 21 Cliente cancela (stock repuesto)
+  type: http
+  seq: 21
+}
+
+put {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoCancelar}}/estado
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "estado": "cancelado",
+    "comentario": "Me arrepentí"
+  }
+}
+
+tests {
+  test("cancelado", function () {
+    expect(res.body.data.status).to.equal('cancelado');
+  });
+}

@@ -1,0 +1,235 @@
+openapi: 3.0.3
+info:
+  title: SaaS Pedidos — API REST multitenant
+  version: 1.0.0
+  description: |
+    Backend de procesamiento de pedidos (caso práctico U3, Laravel 12 + PostgreSQL 16).
+    Cada tienda (tenant) tiene su espacio `/api/{tenant}/...`. Autenticación con token Bearer
+    de Laravel Sanctum; el token lleva el claim `tenant:<id>`, el rol y sus alcances (scopes).
+
+    Usuarios de prueba (contraseña `password`): `juan@tienda-norte.test`, `admin@tienda-norte.test`,
+    `maria@tienda-sur.test`, `admin@tienda-sur.test`.
+    Tarjetas simuladas: `4111111111111111` aprobada, `4000000000000002` rechazada.
+servers:
+  - url: http://localhost:8080/api
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  parameters:
+    tenant:
+      name: tenant
+      in: path
+      required: true
+      schema: { type: string, enum: [tienda-norte, tienda-sur] }
+    id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+  schemas:
+    Estado:
+      type: string
+      enum: [pendiente, pagado, procesando, enviado, cancelado]
+    Pedido:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { $ref: '#/components/schemas/Estado' }
+        allowed_transitions: { type: array, items: { $ref: '#/components/schemas/Estado' } }
+        total: { type: string, example: '49.90' }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id: { type: integer }
+              product_name: { type: string }
+              unit_price: { type: string }
+              quantity: { type: integer }
+              subtotal: { type: string }
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              method: { type: string }
+              amount: { type: string }
+              status: { type: string, enum: [aprobado, rechazado, reembolsado] }
+              reference: { type: string }
+              card_last4: { type: string, nullable: true }
+        shipping_address:
+          type: object
+          nullable: true
+        status_history:
+          type: array
+          items:
+            type: object
+            properties:
+              from: { type: string, nullable: true }
+              to: { type: string }
+              by: { type: string, nullable: true }
+              comment: { type: string, nullable: true }
+              at: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        message: { type: string }
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      summary: Estado del servicio y de PostgreSQL
+      security: []
+      responses: { '200': { description: OK } }
+  /tenants:
+    get:
+      summary: Tiendas registradas
+      security: []
+      responses: { '200': { description: OK } }
+  /{tenant}/login:
+    post:
+      summary: Iniciar sesión en una tienda (emite el token)
+      security: []
+      parameters: [ { $ref: '#/components/parameters/tenant' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, example: juan@tienda-norte.test }
+                password: { type: string, example: password }
+      responses:
+        '200': { description: 'Token + usuario (rol, alcances, tienda)' }
+        '422': { description: Credenciales incorrectas para esta tienda }
+  /{tenant}/register:
+    post:
+      summary: Registrar un cliente en la tienda
+      security: []
+      parameters: [ { $ref: '#/components/parameters/tenant' } ]
+      responses: { '201': { description: Creado } }
+  /{tenant}/me:
+    get:
+      summary: Usuario autenticado
+      parameters: [ { $ref: '#/components/parameters/tenant' } ]
+      responses:
+        '200': { description: OK }
+        '401': { description: Sin token }
+        '403': { description: El token es de otra tienda }
+  /{tenant}/productos:
+    get:
+      summary: Catálogo de la tienda (alcance productos:leer)
+      parameters:
+        - { $ref: '#/components/parameters/tenant' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: per_page, in: query, schema: { type: integer } }
+      responses: { '200': { description: Lista paginada } }
+  /{tenant}/productos/{id}:
+    get:
+      summary: Detalle de producto (404 si es de otra tienda)
+      parameters: [ { $ref: '#/components/parameters/tenant' }, { $ref: '#/components/parameters/id' } ]
+      responses: { '200': { description: OK }, '404': { description: No existe en esta tienda } }
+  /{tenant}/pedidos:
+    get:
+      summary: Listar pedidos (cliente los suyos, admin todos los de su tienda)
+      parameters:
+        - { $ref: '#/components/parameters/tenant' }
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/Estado' } }
+      responses: { '200': { description: Lista paginada } }
+    post:
+      summary: Crear transacción (pedido pendiente; descuenta stock con SELECT ... FOR UPDATE)
+      parameters: [ { $ref: '#/components/parameters/tenant' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      product_id: { type: integer }
+                      quantity: { type: integer }
+                shipping:
+                  type: object
+                  properties:
+                    recipient: { type: string }
+                    address: { type: string }
+                    city: { type: string }
+                    phone: { type: string }
+                notes: { type: string }
+      responses:
+        '201': { description: Creado, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Pedido' } } } } } }
+        '409': { description: Stock insuficiente }
+        '422': { description: Validación (producto inexistente o de otra tienda) }
+  /{tenant}/pedidos/{id}:
+    get:
+      summary: Leer detalle
+      parameters: [ { $ref: '#/components/parameters/tenant' }, { $ref: '#/components/parameters/id' } ]
+      responses: { '200': { description: OK }, '403': { description: No es tu pedido }, '404': { description: No existe en esta tienda } }
+  /{tenant}/pedidos/{id}/estado:
+    put:
+      summary: Avanzar el flujo (procesando, enviado) o cancelar
+      parameters: [ { $ref: '#/components/parameters/tenant' }, { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado: { $ref: '#/components/schemas/Estado' }
+                comentario: { type: string }
+      responses:
+        '200': { description: Estado actualizado }
+        '403': { description: Sin permiso / alcance }
+        '409': { description: Transición inválida en la máquina de estados }
+  /{tenant}/pedidos/{id}/pago:
+    post:
+      summary: Pagar (pasarela simulada) — pendiente → pagado
+      parameters: [ { $ref: '#/components/parameters/tenant' }, { $ref: '#/components/parameters/id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [metodo]
+              properties:
+                metodo: { type: string, enum: [tarjeta, transferencia, efectivo] }
+                numero_tarjeta: { type: string, example: '4111111111111111' }
+      responses:
+        '200': { description: Pagado (encola factura PDF y notificación) }
+        '402': { description: Pago rechazado }
+        '409': { description: El pedido no está pendiente }
+  /{tenant}/pedidos/{id}/factura:
+    get:
+      summary: Descargar la factura PDF (generada por un job en segundo plano)
+      parameters: [ { $ref: '#/components/parameters/tenant' }, { $ref: '#/components/parameters/id' } ]
+      responses: { '200': { description: PDF }, '404': { description: Aún no generada } }
+  /{tenant}/notificaciones:
+    get:
+      summary: Notificaciones enviadas por la cola al usuario
+      parameters: [ { $ref: '#/components/parameters/tenant' } ]
+      responses: { '200': { description: OK } }
+  /{tenant}/productos/{id}/movimientos:
+    get:
+      summary: Kardex del producto (admin)
+      parameters: [ { $ref: '#/components/parameters/tenant' }, { $ref: '#/components/parameters/id' } ]
+      responses: { '200': { description: OK }, '403': { description: Solo admin } }
+  /{tenant}/admin/dashboard:
+    get:
+      summary: Métricas de la tienda (admin)
+      parameters: [ { $ref: '#/components/parameters/tenant' } ]
+      responses: { '200': { description: OK }, '403': { description: Solo admin } }

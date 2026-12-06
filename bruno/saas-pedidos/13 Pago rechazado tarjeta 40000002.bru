@@ -1,0 +1,32 @@
+meta {
+  name: 13 Pago rechazado (tarjeta 4000...0002)
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/pago
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "metodo": "tarjeta",
+    "numero_tarjeta": "4000000000000002"
+  }
+}
+
+tests {
+  test("402", function () {
+    expect(res.status).to.equal(402);
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: 24 Admin - listar pedidos de su tienda
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/pedidos?estado=pendiente
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

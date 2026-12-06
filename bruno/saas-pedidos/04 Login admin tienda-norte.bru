@@ -1,0 +1,32 @@
+meta {
+  name: 04 Login admin tienda-norte
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-norte/login
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "email": "admin@tienda-norte.test",
+    "password": "password"
+  }
+}
+
+script:post-response {
+  bru.setVar("tokenAdmin", res.body.token);
+}
+
+tests {
+  test("Rol admin", function () {
+    expect(res.body.user.role).to.equal('admin');
+  });
+}

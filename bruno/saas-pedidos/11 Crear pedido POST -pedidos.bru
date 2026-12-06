@@ -1,0 +1,48 @@
+meta {
+  name: 11 Crear pedido (POST /pedidos)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-norte/pedidos
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "product_id": {{productoNorte}},
+        "quantity": 2
+      }
+    ],
+    "shipping": {
+      "recipient": "Juan Pérez",
+      "address": "Av. Amazonas 123",
+      "city": "Quito",
+      "phone": "0991234567"
+    },
+    "notes": "Entregar en la tarde"
+  }
+}
+
+script:post-response {
+  bru.setVar("pedidoId", res.body.data.id);
+}
+
+tests {
+  test("201 pendiente", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.status).to.equal('pendiente');
+  });
+}

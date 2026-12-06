@@ -1,0 +1,28 @@
+meta {
+  name: 06 Login de Juan en tienda-sur (debe fallar)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-sur/login
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "email": "juan@tienda-norte.test",
+    "password": "password"
+  }
+}
+
+tests {
+  test("422: las credenciales no existen en esa tienda", function () {
+    expect(res.status).to.equal(422);
+  });
+}

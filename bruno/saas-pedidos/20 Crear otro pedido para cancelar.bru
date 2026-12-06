@@ -1,0 +1,40 @@
+meta {
+  name: 20 Crear otro pedido para cancelar
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-norte/pedidos
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "items": [
+      {
+        "product_id": {{productoNorte}},
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+script:post-response {
+  bru.setVar("pedidoCancelar", res.body.data.id);
+}
+
+tests {
+  test("201", function () {
+    expect(res.status).to.equal(201);
+  });
+}

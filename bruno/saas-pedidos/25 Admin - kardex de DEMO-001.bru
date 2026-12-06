@@ -1,0 +1,25 @@
+meta {
+  name: 25 Admin - kardex de DEMO-001
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/productos/{{productoNorte}}/movimientos
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

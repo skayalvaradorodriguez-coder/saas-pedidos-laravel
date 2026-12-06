@@ -1,0 +1,21 @@
+meta {
+  name: 02 Tiendas registradas
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/tenants
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("Hay dos tiendas", function () {
+    expect(res.body.data.length).to.be.at.least(2);
+  });
+}

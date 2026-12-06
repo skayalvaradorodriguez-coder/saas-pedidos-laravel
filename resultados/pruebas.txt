@@ -1,0 +1,107 @@
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true                                                    0.01s  
+
+   PASS  Tests\Unit\MoneyTest
+  ✓ convierte a centavos y de vuelta sin errores de redondeo             0.01s  
+
+   PASS  Tests\Unit\OrderStatusTest
+  ✓ matriz de transiciones with data set "pendiente → pendiente"
+  ✓ matriz de transiciones with data set "pendiente → pagado"
+  ✓ matriz de transiciones with data set "pendiente → procesando"
+  ✓ matriz de transiciones with data set "pendiente → enviado"
+  ✓ matriz de transiciones with data set "pendiente → cancelado"
+  ✓ matriz de transiciones with data set "pagado → pendiente"
+  ✓ matriz de transiciones with data set "pagado → pagado"
+  ✓ matriz de transiciones with data set "pagado → procesando"
+  ✓ matriz de transiciones with data set "pagado → enviado"
+  ✓ matriz de transiciones with data set "pagado → cancelado"
+  ✓ matriz de transiciones with data set "procesando → pendiente"
+  ✓ matriz de transiciones with data set "procesando → pagado"
+  ✓ matriz de transiciones with data set "procesando → procesando"
+  ✓ matriz de transiciones with data set "procesando → enviado"
+  ✓ matriz de transiciones with data set "procesando → cancelado"
+  ✓ matriz de transiciones with data set "enviado → pendiente"
+  ✓ matriz de transiciones with data set "enviado → pagado"
+  ✓ matriz de transiciones with data set "enviado → procesando"
+  ✓ matriz de transiciones with data set "enviado → enviado"
+  ✓ matriz de transiciones with data set "enviado → cancelado"
+  ✓ matriz de transiciones with data set "cancelado → pendiente"
+  ✓ matriz de transiciones with data set "cancelado → pagado"
+  ✓ matriz de transiciones with data set "cancelado → procesando"
+  ✓ matriz de transiciones with data set "cancelado → enviado"
+  ✓ matriz de transiciones with data set "cancelado → cancelado"
+  ✓ estados finales
+  ✓ columnas de fecha
+
+   PASS  Tests\Feature\ExampleTest
+  ✓ the application returns a successful response                        1.23s  
+
+   PASS  Tests\Feature\OrderApiTest
+  ✓ crea pedido descuenta stock y registra historial                     0.33s  
+  ✓ precio lo decide el servidor                                         0.10s  
+  ✓ stock insuficiente responde 409 y no cambia nada                     0.07s  
+  ✓ validaciones                                                         0.09s  
+  ✓ flujo completo pendiente pagado procesando enviado                   0.56s  
+  ✓ pago rechazado queda registrado y el pedido sigue pendiente          0.31s  
+  ✓ cancelar pedido pagado repone stock y reembolsa una sola vez         0.37s  
+  ✓ cliente no cancela un pedido que ya se esta procesando               0.43s  
+  ✓ cliente no ve ni cancela pedidos de otro cliente                     0.16s  
+  ✓ el pago encola la factura y la notificacion                          0.12s  
+  ✓ job genera la factura pdf y se descarga                              0.28s  
+  ✓ para pagar se usa el endpoint de pago                                0.12s  
+  ✓ kardex solo admin                                                    0.05s  
+  ✓ metricas en cabeceras                                                0.04s  
+
+   PASS  Tests\Feature\OrmRelationsTest
+  ✓ belongs to many producto categoria con pivote                        0.15s  
+  ✓ belongs to many pedido producto con columnas extra                   0.07s  
+  ✓ has one direccion y belongs to                                       0.06s  
+  ✓ has many through tienda lineas de pedido                             0.08s  
+  ✓ morph many y morph to bitacora                                       0.09s  
+  ✓ historial de estados                                                 0.13s  
+  ✓ belongs to many usuarios roles tabla puente                          0.14s  
+  ✓ has many pagos y has one pago exitoso                                0.34s  
+  ✓ dashboard agrega con with sum y with count                           0.15s  
+  ✓ las consultas del listado no crecen con los pedidos                  0.29s  
+
+   PASS  Tests\Feature\TenantIsolationTest
+  ✓ tienda inexistente o inactiva responde 404                           0.05s  
+  ✓ la respuesta indica la tienda resuelta                               0.03s  
+  ✓ sin token responde 401                                               0.02s  
+  ✓ el token lleva claims de tienda rol y alcances                       0.06s  
+  ✓ token sin el alcance requerido responde 403                          0.04s  
+  ✓ token con claim de otra tienda responde 403                          0.03s  
+  ✓ cada tienda solo lista sus productos                                 0.07s  
+  ✓ id de otra tienda en la url responde 404                             0.05s  
+  ✓ admin no ve ni gestiona pedidos de otra tienda                       0.15s  
+  ✓ no se puede pedir un producto de otra tienda                         0.04s  
+  ✓ mismo email en dos tiendas y login aislado                           0.05s  
+  ✓ registro crea el cliente en la tienda de la url                      0.07s  
+  ✓ capa 1 global scope y tenant id automatico                           0.05s  
+  ✓ capa 2 row level security de postgresql                              0.06s  
+  ✓ no se puede guardar un registro de otra tienda                       0.03s  
+  ✓ rbac cliente no accede a rutas de admin                              0.07s  
+
+   PASS  Tests\Feature\WebViewsTest
+  ✓ portada lista las tiendas                                            0.09s  
+  ✓ catalogo muestra solo productos de la tienda y filtra por categoria  0.06s  
+  ✓ detalle de producto de otra tienda da 404                            0.05s  
+  ✓ login web por tienda                                                 0.28s  
+  ✓ invitado es enviado al login de su tienda                            0.04s  
+  ✓ sesion de otra tienda recibe 403                                     0.08s  
+  ✓ carrito y checkout crean el pedido con direccion                     0.24s  
+  ✓ checkout web con stock insuficiente vuelve con mensaje               0.07s  
+  ✓ no se agrega al carrito un producto de otra tienda                   0.03s  
+  ✓ carrito separado por tienda                                          0.03s  
+  ✓ cliente cancela su pedido desde la vista                             0.10s  
+  ✓ panel admin solo para administradores                                0.07s  
+  ✓ admin gestiona pedidos desde la vista                                0.42s  
+  ✓ pago con tarjeta desde la vista factura y notificaciones             0.30s  
+  ✓ admin crea producto con categorias y sku unico por tienda            0.08s  
+  ✓ admin ajusta stock y queda en el kardex                              0.06s  
+  ✓ registro web crea cliente en la tienda                               0.03s  
+
+  Tests:    87 passed (339 assertions)
+  Duration: 8.85s
+

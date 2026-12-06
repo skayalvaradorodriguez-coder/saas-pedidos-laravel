@@ -1,0 +1,34 @@
+meta {
+  name: 03 Login Juan (cliente tienda-norte)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-norte/login
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "email": "juan@tienda-norte.test",
+    "password": "password"
+  }
+}
+
+script:post-response {
+  bru.setVar("tokenJuan", res.body.token);
+}
+
+tests {
+  test("Token con rol cliente", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.user.role).to.equal('cliente');
+    expect(res.body.user.abilities).to.include('pedidos:crear');
+  });
+}

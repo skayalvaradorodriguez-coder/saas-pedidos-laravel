@@ -1,0 +1,25 @@
+meta {
+  name: 26 Admin - dashboard
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/admin/dashboard
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+tests {
+  test("200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

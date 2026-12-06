@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "SaaS Pedidos (multitenant)",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

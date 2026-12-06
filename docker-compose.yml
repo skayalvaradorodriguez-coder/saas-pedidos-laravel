@@ -1,0 +1,105 @@
+name: saas-pedidos
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: saas-db
+    environment:
+      POSTGRES_DB: saas_pedidos
+      POSTGRES_USER: saas
+      POSTGRES_PASSWORD: saas_secret
+    ports:
+      # 5434 en el host para no chocar con otro PostgreSQL (5432) ni con el proyecto anterior (5433)
+      - "${DB_HOST_PORT:-5434}:5432"
+    volumes:
+      - saas_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP (-h 127.0.0.1): durante la inicialización PostgreSQL solo escucha por socket,
+      # así que el healthcheck no da "listo" antes de tiempo.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U saas -d saas_pedidos && psql -h 127.0.0.1 -U saas -d saas_pedidos -tAc 'select 1' > /dev/null"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  app:
+    build: .
+    image: saas-pedidos-laravel:latest
+    container_name: saas-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: "SaaS Pedidos"
+      APP_ENV: local
+      APP_KEY: "base64:mL2o0GK4nkHZ6da8VeUcYxh3srV052AfftomVChTflw="
+      # false: los errores no muestran rutas internas ni trazas
+      APP_DEBUG: "${APP_DEBUG:-false}"
+      APP_URL: "http://localhost:${APP_PORT:-8080}"
+      APP_LOCALE: es
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: saas_pedidos
+      # Usuario sin superusuario: así PostgreSQL aplica la Row Level Security
+      DB_USERNAME: saas_app
+      DB_PASSWORD: saas_app_secret
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      # Las notificaciones y las facturas PDF se encolan en la tabla "jobs" y las procesa el contenedor queue
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: log
+      PHP_CLI_SERVER_WORKERS: 4
+      # false solo para medir "antes" de la optimización (scripts/comparar-optimizacion.ps1)
+      QUERY_OPTIMIZATIONS: "${QUERY_OPTIMIZATIONS:-true}"
+    ports:
+      # 8080 en el host (el proyecto anterior usaba 8000)
+      - "${APP_PORT:-8080}:8000"
+    volumes:
+      # Facturas PDF compartidas entre app (descarga) y queue (generación)
+      - saas_storage:/var/www/html/storage/app
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+  # Worker de colas: "Background Jobs y Colas" (notificaciones al cliente y facturas PDF)
+  queue:
+    image: saas-pedidos-laravel:latest
+    container_name: saas-queue
+    depends_on:
+      app:
+        condition: service_healthy
+    entrypoint: ["php", "artisan", "queue:work", "--sleep=1", "--tries=3", "--max-time=3600"]
+    environment:
+      APP_NAME: "SaaS Pedidos"
+      APP_ENV: local
+      APP_KEY: "base64:mL2o0GK4nkHZ6da8VeUcYxh3srV052AfftomVChTflw="
+      APP_DEBUG: "false"
+      APP_URL: "http://localhost:${APP_PORT:-8080}"
+      APP_LOCALE: es
+      LOG_CHANNEL: stderr
+      # debug: el correo de cada notificación (MAIL_MAILER=log) se ve con docker compose logs queue
+      LOG_LEVEL: debug
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: saas_pedidos
+      # Usuario sin superusuario: así PostgreSQL aplica la Row Level Security
+      DB_USERNAME: saas_app
+      DB_PASSWORD: saas_app_secret
+      CACHE_STORE: file
+      QUEUE_CONNECTION: database
+      MAIL_MAILER: log
+    volumes:
+      - saas_storage:/var/www/html/storage/app
+    restart: unless-stopped
+
+volumes:
+  saas_pgdata:
+  saas_storage:

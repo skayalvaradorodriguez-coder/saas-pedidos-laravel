@@ -1,0 +1,31 @@
+meta {
+  name: 15 Cliente intenta procesar (PUT /estado)
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/estado
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "estado": "procesando"
+  }
+}
+
+tests {
+  test("403 falta el alcance pedidos:gestionar", function () {
+    expect(res.status).to.equal(403);
+  });
+}

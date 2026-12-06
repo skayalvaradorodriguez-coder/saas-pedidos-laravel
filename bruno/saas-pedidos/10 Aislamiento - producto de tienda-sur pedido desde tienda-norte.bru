@@ -1,0 +1,25 @@
+meta {
+  name: 10 Aislamiento - producto de tienda-sur pedido desde tienda-norte
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/productos/{{productoSur}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+tests {
+  test("404 global scope + RLS", function () {
+    expect(res.status).to.equal(404);
+  });
+}

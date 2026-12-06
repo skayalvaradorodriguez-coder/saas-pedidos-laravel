@@ -1,0 +1,30 @@
+meta {
+  name: 08 Obtener id de DEMO-001 en tienda-sur
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-sur/productos?q=DEMO-001
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenMaria}}
+}
+
+script:post-response {
+  const p = res.body.data.find(x => x.sku === "DEMO-001");
+  bru.setVar("productoSur", p.id);
+}
+
+tests {
+  test("Mismo SKU, otro id", function () {
+    expect(res.body.data.find(x => x.sku === 'DEMO-001').id).to.not.equal(bru.getVar('productoNorte'));
+  });
+}

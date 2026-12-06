@@ -1,0 +1,31 @@
+meta {
+  name: 16 Admin - enviar sin procesar (debe fallar)
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/estado
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "estado": "enviado"
+  }
+}
+
+tests {
+  test("409 maquina de estados", function () {
+    expect(res.status).to.equal(409);
+  });
+}

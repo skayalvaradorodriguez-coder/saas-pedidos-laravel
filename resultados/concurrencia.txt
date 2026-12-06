@@ -1,0 +1,21 @@
+Producto CONC-20261206061529955 (id 2031) con stock 5.
+Enviando 30 pedidos simultáneos de 1 unidad(es) a http://127.0.0.1:8000/api/tienda-norte/pedidos como medicion@tienda-norte.test ...
++-------------+------------+
+| Código HTTP | Respuestas |
++-------------+------------+
+| 201         | 5          |
+| 409         | 25         |
++-------------+------------+
++-------------------------------------+----------+
+| Comprobación                        | Valor    |
++-------------------------------------+----------+
+| Tiempo total del lote               | 540.5 ms |
+| Pedidos creados (201)               | 5        |
+| Rechazados por stock (409)          | 25       |
+| Pedidos creados esperados           | 5        |
+| Unidades vendidas según order_items | 5        |
+| Stock inicial                       | 5        |
+| Stock final                         | 0        |
+| Stock inicial = vendido + final     | sí       |
++-------------------------------------+----------+
+RESULTADO: CORRECTO — no se vendieron unidades inexistentes.

@@ -1,0 +1,32 @@
+meta {
+  name: 17 Admin - procesar
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/estado
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "estado": "procesando",
+    "comentario": "Preparando el paquete"
+  }
+}
+
+tests {
+  test("procesando", function () {
+    expect(res.body.data.status).to.equal('procesando');
+  });
+}

@@ -1,0 +1,48 @@
+1) Tiendas registradas en el SaaS  GET /api/tenants
+   /tienda-norte  Tienda Norte  (plan pro)
+   /tienda-sur  Tienda Sur  (plan basico)
+   OK  hay al menos dos tiendas
+   OK  una tienda inexistente responde 404 (middleware IdentifyTenant)
+2) Login de Juan (cliente de tienda-norte) y de Maria (cliente de tienda-sur)
+   Tokens recibidos: juan 6|sOCJJZ..., maria 7|5Apvtn...
+   OK  las credenciales de Juan no sirven en tienda-sur (422)
+3) Aislamiento de datos entre tiendas
+   DEMO-001 en tienda-norte: id 10, stock 10
+   DEMO-001 en tienda-sur:   id 1025, stock 10  (mismo SKU, otro registro)
+   OK  el token de Juan en /api/tienda-sur responde 403 (EnsureTenantMember)
+   OK  el id del producto de tienda-sur no existe en tienda-norte: 404 (global scope)
+   OK  pedir en tienda-norte un producto de tienda-sur se rechaza (422)
+   OK  un cliente no entra al panel de admin (middleware role:admin)
+4) Juan crea un pedido de 3 unidades con direccion de envio
+   HTTP 201 -> pedido #2532, estado 'pendiente', total 149.70, envio a Quito
+   OK  stock de DEMO-001 en tienda-norte: 10 -> 7
+   OK  el stock de DEMO-001 en tienda-sur no cambio (10)
+5) Pago simulado  POST /pedidos/{id}/pago  (pendiente -> pagado)
+   OK  tarjeta 4000...0002 rechazada (HTTP 402): Pago rechazado: Fondos insuficientes.
+   OK  tarjeta 4111...1111 aprobada -> estado 'pagado'
+   OK  el cliente no puede avanzar el flujo (falta el alcance pedidos:gestionar)
+6) El administrador avanza el flujo  PUT /pedidos/{id}/estado
+   OK  pagado -> enviado sin procesar se rechaza (409, maquina de estados)
+   OK  pagado -> procesando
+   historial:  -> pendiente por Juan Pérez
+   historial: pendiente -> pagado por Juan Pérez
+   historial: pagado -> procesando por Administrador Tienda Norte
+7) La tienda cancela el pedido en proceso: stock repuesto y pago reembolsado (rollback)
+   OK  pedido cancelado
+   OK  el pago aprobado quedo reembolsado
+   OK  stock repuesto: 7 -> 10
+   OK  cancelar otra vez responde 409 y el stock no se repone dos veces
+8) Tareas en segundo plano (cola): notificaciones al cliente
+   Tu pedido #2532 pasó a "Cancelado": Anulación controlada (rollback).
+   Tu pedido #2532 pasó a "Procesando": Preparación del inventario físico.
+   Tu pedido #2532 pasó a "Pagado": Transacción financiera validada.
+   Recibimos tu pedido #2532 por $149.70.
+   OK  el worker de la cola entrego 4 notificaciones de este pedido
+9) Vistas web (Blade) de cada tienda
+   OK  GET /  lista las tiendas
+   OK  GET /tienda-norte  encuentra su laptop y NO la silla de tienda-sur
+   OK  GET /tienda-sur  encuentra su silla y NO la laptop de tienda-norte
+   OK  GET /tienda-sur/admin sin sesion redirige al login de esa tienda
+   Abre en el navegador: http://127.0.0.1:8080/tienda-norte  y  http://127.0.0.1:8080/tienda-sur
+
+DEMO CORRECTA: 23 comprobaciones superadas.

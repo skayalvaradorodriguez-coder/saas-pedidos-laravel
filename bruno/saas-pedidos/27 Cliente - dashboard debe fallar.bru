@@ -1,0 +1,25 @@
+meta {
+  name: 27 Cliente - dashboard (debe fallar)
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/admin/dashboard
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+tests {
+  test("403 RBAC", function () {
+    expect(res.status).to.equal(403);
+  });
+}

@@ -1,0 +1,38 @@
+{
+    "preparar-proyecto":  {
+                              "ok":  true,
+                              "codigo":  0,
+                              "duracion_seg":  0.1
+                          },
+    "arranque":  {
+                     "ok":  true,
+                     "codigo":  0,
+                     "duracion_seg":  30.5
+                 },
+    "pruebas":  {
+                    "ok":  true,
+                    "codigo":  0,
+                    "duracion_seg":  9.8
+                },
+    "concurrencia":  {
+                         "ok":  true,
+                         "codigo":  0,
+                         "duracion_seg":  1.4
+                     },
+    "arranques-posteriores":  {
+                                  "ok":  true,
+                                  "codigo":  0,
+                                  "duracion_seg":  44.4
+                              },
+    "comparar-optimizacion":  {
+                                  "ok":  true,
+                                  "codigo":  0,
+                                  "duracion_seg":  84.4
+                              },
+    "demo":  {
+                 "ok":  true,
+                 "codigo":  0,
+                 "duracion_seg":  7
+             },
+    "duracion_total_min":  3
+}

@@ -1,0 +1,33 @@
+meta {
+  name: 14 Pago aprobado (tarjeta 4111...1111)
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/pago
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+body:json {
+  {
+    "metodo": "tarjeta",
+    "numero_tarjeta": "4111111111111111"
+  }
+}
+
+tests {
+  test("pagado", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.status).to.equal('pagado');
+  });
+}

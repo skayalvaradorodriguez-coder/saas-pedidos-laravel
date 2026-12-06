@@ -1,0 +1,33 @@
+meta {
+  name: 18 Admin - enviar
+  type: http
+  seq: 18
+}
+
+put {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/estado
+  body: json
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenAdmin}}
+}
+
+body:json {
+  {
+    "estado": "enviado",
+    "comentario": "Entregado a Servientrega"
+  }
+}
+
+tests {
+  test("enviado (final)", function () {
+    expect(res.body.data.status).to.equal('enviado');
+    expect(res.body.data.allowed_transitions).to.eql([]);
+  });
+}

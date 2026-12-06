@@ -1,0 +1,25 @@
+meta {
+  name: 09 Aislamiento - token de Juan en tienda-sur
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-sur/productos
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+tests {
+  test("403 EnsureTenantMember", function () {
+    expect(res.status).to.equal(403);
+  });
+}

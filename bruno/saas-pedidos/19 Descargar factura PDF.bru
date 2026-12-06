@@ -1,0 +1,26 @@
+meta {
+  name: 19 Descargar factura PDF
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/pedidos/{{pedidoId}}/factura
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+tests {
+  test("PDF generado por el job", function () {
+    expect(res.status).to.equal(200);
+    expect(res.headers['content-type']).to.contain('pdf');
+  });
+}

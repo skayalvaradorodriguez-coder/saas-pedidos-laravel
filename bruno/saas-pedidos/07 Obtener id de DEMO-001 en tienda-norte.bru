@@ -1,0 +1,31 @@
+meta {
+  name: 07 Obtener id de DEMO-001 en tienda-norte
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/tienda-norte/productos?q=DEMO-001
+  body: none
+  auth: bearer
+}
+
+headers {
+  Accept: application/json
+}
+
+auth:bearer {
+  token: {{tokenJuan}}
+}
+
+script:post-response {
+  const p = res.body.data.find(x => x.sku === "DEMO-001");
+  bru.setVar("productoNorte", p.id);
+  bru.setVar("stockInicial", p.stock);
+}
+
+tests {
+  test("Encontrado", function () {
+    expect(res.body.data.some(x => x.sku === 'DEMO-001')).to.equal(true);
+  });
+}
