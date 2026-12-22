@@ -19,6 +19,8 @@ services:
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
+    # En desarrollo se quitan las restricciones de capacidades (carpeta montada desde Windows)
+    cap_drop: !reset []
     volumes:
       - .:/var/www/html
       # vendor/ con dependencias de desarrollo: se conserva el de la imagen
@@ -31,6 +33,7 @@ services:
     image: saas-pedidos-api:dev
     environment:
       APP_ENV: local
+    cap_drop: !reset []
     volumes:
       - .:/var/www/html
       - /var/www/html/vendor
