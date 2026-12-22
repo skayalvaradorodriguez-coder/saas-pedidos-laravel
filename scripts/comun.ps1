@@ -111,7 +111,7 @@ function Asegurar-Env {
 function Duenio-Puerto([int]$Puerto) {
     $c = Get-NetTCPConnection -LocalPort $Puerto -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
     $cont = (@(docker ps --filter "publish=$Puerto" --format '{{.Names}}' 2>$null) -join ', ')
-    $propio = (@(docker ps --filter "publish=$Puerto" --filter 'label=com.docker.compose.project=saas-pedidos' --format '{{.Names}}' 2>$null) -join ', ')
+    $propio = (@(docker ps --filter "publish=$Puerto" --filter ('label=com.docker.compose.project=' + $(if ($Global:ProyectoCompose) { $Global:ProyectoCompose } else { 'saas-pedidos' })) --format '{{.Names}}' 2>$null) -join ', ')
     $proc = ''
     if ($c) { $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue; if ($p) { $proc = $p.ProcessName } }
     return [pscustomobject]@{ Proceso = $proc; Contenedores = $cont; DeEsteProyecto = $propio }

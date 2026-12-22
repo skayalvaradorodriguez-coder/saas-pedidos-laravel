@@ -98,6 +98,9 @@ Marcar 2 'Despliegue limpio reproducible' ($okUp -and $okSalud) ("up --build " +
 # Configuracion efectiva de compose.yaml (para revisar puertos, volumenes, redes y dependencias)
 $cfg = $null
 try { $cfg = ((& docker compose config --format json 2>$null) -join "`n") | ConvertFrom-Json } catch { }
+# Nombre del proyecto de Compose (saas-pedidos, o el de COMPOSE_PROJECT_NAME si se definio)
+$proyecto = if ($cfg -and $cfg.name) { $cfg.name } else { 'saas-pedidos' }
+$Global:ProyectoCompose = $proyecto
 
 # ---------------------------------------------------------------------------
 Titulo '2. ESTRUCTURA DECLARATIVA Y SECRETOS (Fase 1)'
@@ -190,8 +193,8 @@ foreach ($t in $pruebas) {
 if ($ajenos.Count) { Anotar ('  AVISO: para una captura limpia, deten los programas que ocupan ' + ($ajenos -join ', ') + ' y vuelve a ejecutar.') 'Yellow' }
 foreach ($s2 in @('db', 'redis')) { Anotar ("  docker compose port {0}: {1}" -f $s2, $(if ((Silencioso @('compose', 'port', $s2, $(if ($s2 -eq 'db') { '5432' } else { '6379' }))) -match '^\S+:\d+$') { 'PUBLICADO' } else { 'sin puerto publicado en el host' })) }
 $dns = D 'Comunicacion INTERNA por nombre de servicio (DNS de Docker) desde la API' @('compose', 'exec', '-T', 'api', 'php', '-r', 'foreach ([''db'' => 5432, ''redis'' => 6379] as $h => $p) { $s = @fsockopen($h, $p, $en, $em, 3); echo $h, '' ('', gethostbyname($h), ''):'', $p, '' -> '', ($s ? ''conecta'' : ''NO conecta''), PHP_EOL; }')
-[void](D 'Red privada backend' @('network', 'inspect', 'saas-pedidos_backend', '--format', 'red={{.Name}} driver={{.Driver}} internal={{.Internal}} contenedores={{range .Containers}}{{.Name}} {{end}}'))
-[void](D 'Red publica frontend' @('network', 'inspect', 'saas-pedidos_frontend', '--format', 'red={{.Name}} driver={{.Driver}} internal={{.Internal}} contenedores={{range .Containers}}{{.Name}} {{end}}'))
+[void](D 'Red privada backend' @('network', 'inspect', ($proyecto + '_backend'), '--format', 'red={{.Name}} driver={{.Driver}} internal={{.Internal}} contenedores={{range .Containers}}{{.Name}} {{end}}'))
+[void](D 'Red publica frontend' @('network', 'inspect', ($proyecto + '_frontend'), '--format', 'red={{.Name}} driver={{.Driver}} internal={{.Internal}} contenedores={{range .Containers}}{{.Name}} {{end}}'))
 $okRed = $okPuertos -and ($publicados.Count -eq 0) -and (([regex]::Matches($dns, '-> conecta')).Count -ge 2)
 Marcar 5 'Red aislada y cierre de puertos' $okRed '5432/5434/6379 cerrados desde el host; api conecta a db y redis por DNS interno'
 
@@ -252,7 +255,7 @@ if ($cfg) {
         }
     }
 }
-[void](D 'Volumenes nombrados gestionados por Docker' @('volume', 'ls', '--filter', 'label=com.docker.compose.project=saas-pedidos'))
+[void](D 'Volumenes nombrados gestionados por Docker' @('volume', 'ls', '--filter', ('label=com.docker.compose.project=' + $proyecto)))
 $okPers = ($binds.Count -eq 0)
 $detallePers = 'sin bind mounts'
 if (-not $SinPersistencia) {
