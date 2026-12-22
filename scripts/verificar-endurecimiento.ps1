@@ -108,7 +108,7 @@ $envVersionado = ("" + (git -C $Global:Raiz ls-files .env 2>$null)).Trim()
 $envIgnorado = ("" + (git -C $Global:Raiz check-ignore .env 2>$null)).Trim()
 Anotar (".env.example en el repositorio: " + $(if (Test-Path (Join-Path $Global:Raiz '.env.example')) { 'si' } else { 'NO' }))
 Anotar (".env versionado en Git: " + $(if ($envVersionado) { 'SI (ERROR)' } else { 'no' }) + " | ignorado por .gitignore: " + $(if ($envIgnorado) { 'si' } else { 'no' }))
-$secretos = @(git -C $Global:Raiz grep -n -I -E 'saas_secret|saas_app_secret|base64:[A-Za-z0-9+/]{40,}=' -- . ':!resultados' ':!*.md' 2>$null)
+$secretos = @(git -C $Global:Raiz grep -n -I -E 'saas_secre[t]|saas_app_secre[t]|base64:[A-Za-z0-9+/]{40,}=' -- . ':!resultados' ':!*.md' 2>$null)
 Anotar ("Credenciales reales escritas en archivos versionados: " + $(if ($secretos.Count -eq 0) { 'ninguna' } else { ($secretos -join '; ') }))
 $okDecl = (@($bloques | Where-Object { -not $_.Presente }).Count -eq 0) -and (-not $envVersionado) -and ($secretos.Count -eq 0)
 Marcar 1 'Estructura declarativa y secretos' $okDecl 'services/networks/volumes/env_file; .env fuera de Git; sin credenciales en el codigo'

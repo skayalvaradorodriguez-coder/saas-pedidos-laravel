@@ -2,7 +2,7 @@
 ==============================================================================
 0. EQUIPO DONDE SE EJECUTA LA VERIFICACION
 ==============================================================================
-Fecha y hora : 2026-12-22 15:01:51
+Fecha y hora : 2026-12-22 15:05:21
 Equipo       : SKAY   Usuario: USER
 Sistema      : Microsoft Windows 11 Pro 10.0.26300
 Carpeta      : C:\saas-pedidos-laravel
@@ -13,7 +13,7 @@ Docker Engine 29.5.3 (linux/amd64)
 
 PS> docker compose version
 Docker Compose version v5.1.4
-Commit       : e209138 2026-12-22 14:22
+Commit       : 5ea1ea3 2026-12-22 15:02
 
 ==============================================================================
 1. DESPLIEGUE: docker compose up -d --build
@@ -24,20 +24,20 @@ Esperando a que todos los servicios esten healthy...
 ### Estado de los contenedores (docker compose ps)
 PS> docker compose ps
 NAME                    IMAGE                  COMMAND                  SERVICE   CREATED          STATUS                    PORTS
-saas-pedidos-api-1      saas-pedidos-api:1.0   "entrypoint php-fpm …"   api       40 minutes ago   Up 40 minutes (healthy)   9000/tcp
-saas-pedidos-db-1       saas-pedidos-db:1.0    "docker-entrypoint.s…"   db        40 minutes ago   Up 40 minutes (healthy)   5432/tcp
-saas-pedidos-redis-1    redis:7.4-alpine       "docker-entrypoint.s…"   redis     40 minutes ago   Up 40 minutes (healthy)   6379/tcp
-saas-pedidos-web-1      saas-pedidos-web:1.0   "/docker-entrypoint.…"   web       40 minutes ago   Up 40 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
-saas-pedidos-worker-1   saas-pedidos-api:1.0   "entrypoint php arti…"   worker    40 minutes ago   Up 40 minutes (healthy)   9000/tcp
+saas-pedidos-api-1      saas-pedidos-api:1.0   "entrypoint php-fpm …"   api       44 minutes ago   Up 43 minutes (healthy)   9000/tcp
+saas-pedidos-db-1       saas-pedidos-db:1.0    "docker-entrypoint.s…"   db        44 minutes ago   Up 43 minutes (healthy)   5432/tcp
+saas-pedidos-redis-1    redis:7.4-alpine       "docker-entrypoint.s…"   redis     44 minutes ago   Up 44 minutes (healthy)   6379/tcp
+saas-pedidos-web-1      saas-pedidos-web:1.0   "/docker-entrypoint.…"   web       44 minutes ago   Up 44 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+saas-pedidos-worker-1   saas-pedidos-api:1.0   "entrypoint php arti…"   worker    44 minutes ago   Up 3 minutes (healthy)    9000/tcp
 
 ### Servicios, estado y puertos publicados
 PS> docker compose ps --format table {{.Service}}\t{{.Status}}\t{{.Ports}}
 SERVICE   STATUS                    PORTS
-api       Up 40 minutes (healthy)   9000/tcp
-db        Up 40 minutes (healthy)   5432/tcp
-redis     Up 40 minutes (healthy)   6379/tcp
-web       Up 40 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
-worker    Up 40 minutes (healthy)   9000/tcp
+api       Up 43 minutes (healthy)   9000/tcp
+db        Up 43 minutes (healthy)   5432/tcp
+redis     Up 44 minutes (healthy)   6379/tcp
+web       Up 44 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+worker    Up 3 minutes (healthy)    9000/tcp
   >> [2] Despliegue limpio reproducible: CUMPLE  (up --build OK; servicios healthy: si)
 
 ==============================================================================
@@ -49,8 +49,8 @@ compose.yaml contiene volumes:   si
 compose.yaml contiene env_file:  si
 .env.example en el repositorio: si
 .env versionado en Git: no | ignorado por .gitignore: si
-Credenciales reales escritas en archivos versionados: scripts/verificar-endurecimiento.ps1:111:$secretos = @(git -C $Global:Raiz grep -n -I -E 'saas_secret|saas_app_secret|base64:[A-Za-z0-9+/]{40,}=' -- . ':!resultados' ':!*.md' 2>$null)
-  >> [1] Estructura declarativa y secretos: NO CUMPLE  (services/networks/volumes/env_file; .env fuera de Git; sin credenciales en el codigo)
+Credenciales reales escritas en archivos versionados: ninguna
+  >> [1] Estructura declarativa y secretos: CUMPLE  (services/networks/volumes/env_file; .env fuera de Git; sin credenciales en el codigo)
 
 ==============================================================================
 3. MULTI-STAGE BUILD (Fase 2)
@@ -117,15 +117,14 @@ appuser     25 php-fpm: pool www
 appuser     26 php-fpm: pool www
 appuser     27 php-fpm: pool www
 appuser     57 php-fpm: pool www
-appuser   1047 ps -o user,pid,args
+appuser   1314 ps -o user,pid,args
 
 ### Procesos del worker y su usuario
 PS> docker compose exec -T worker ps -o user,pid,args
 USER     PID   COMMAND
 appuser      1 /sbin/docker-init -- entrypoint php artisan queue:work redis --sleep=1 --tries=3 --max-time=3600 --verbose
 appuser      7 php artisan queue:work redis --sleep=1 --tries=3 --max-time=3600 --verbose
-appuser    567 /bin/sh -c pgrep -f 'queue:work' > /dev/null
-appuser    573 ps -o user,pid,args
+appuser    139 ps -o user,pid,args
 
 ### Permisos minimos: el codigo es de root (solo lectura) y appuser solo escribe en storage/ y bootstrap/cache/
 PS> docker compose exec -T api sh -c ls -ld app vendor storage bootstrap/cache; touch app/prueba 2>&1 || echo RESULTADO: appuser NO puede escribir en app/; touch storage/logs/prueba && rm storage/logs/prueba && echo RESULTADO: appuser SI puede escribir en storage/
@@ -148,11 +147,10 @@ Servicio web     ports: 8080->8080
 Servicio worker  ports: (ninguno)
 
 ### Prueba de conexion desde el HOST (debe estar cerrado salvo 8080)
-  localhost:5432  PostgreSQL                     -> ocupado por OTRO programa ajeno a este proyecto: proceso postgres
+  localhost:5432  PostgreSQL                     -> CERRADO (conexion rechazada)
   localhost:5434  PostgreSQL (puerto anterior)   -> CERRADO (conexion rechazada)
-  localhost:6379  Redis                          -> ocupado por OTRO programa ajeno a este proyecto: proceso memurai
+  localhost:6379  Redis                          -> CERRADO (conexion rechazada)
   localhost:8080  Nginx / API                    -> ABIERTO
-  AVISO: para una captura limpia, deten los programas que ocupan 5432, 6379 y vuelve a ejecutar.
   docker compose port db: sin puerto publicado en el host
   docker compose port redis: sin puerto publicado en el host
 
@@ -174,15 +172,15 @@ red=saas-pedidos_frontend driver=bridge internal=false contenedores=saas-pedidos
 6. FLUJO END-TO-END Y COLA EN REDIS (Fase 5)
 ==============================================================================
 Login (Sanctum) de juan@tienda-norte.test y admin@tienda-norte.test: token recibido
-Producto DEMO-001 en tienda-norte: id 10, stock 8
+Producto DEMO-001 en tienda-norte: id 10, stock 7
 
 ### Se detiene el worker para ver los trabajos esperando en Redis
 
 PS> docker compose stop worker
  Container saas-pedidos-worker-1 Stopping 
  Container saas-pedidos-worker-1 Stopped 
-POST /api/tienda-norte/pedidos (token Bearer + tienda en la URL) -> HTTP 201, pedido #2415, estado 'pendiente'
-POST /api/tienda-norte/pedidos/2415/pago -> HTTP 200, estado 'pagado'
+POST /api/tienda-norte/pedidos (token Bearer + tienda en la URL) -> HTTP 201, pedido #2416, estado 'pendiente'
+POST /api/tienda-norte/pedidos/2416/pago -> HTTP 200, estado 'pagado'
 
 ### Trabajos encolados en Redis (worker detenido)
 PS> docker compose exec -T redis sh -c export REDISCLI_AUTH=$REDIS_PASSWORD; for k in $(redis-cli --scan --pattern \*queues:\*); do t=$(redis-cli type $k); if [ $t = list ]; then echo $k: $(redis-cli llen $k) trabajo/s en espera; fi; done
@@ -194,17 +192,17 @@ saas-pedidos-database-queues:default: 5 trabajo/s en espera
 PS> docker compose start worker
  Container saas-pedidos-db-1 Waiting 
  Container saas-pedidos-redis-1 Waiting 
- Container saas-pedidos-redis-1 Healthy 
  Container saas-pedidos-db-1 Healthy 
+ Container saas-pedidos-redis-1 Healthy 
+ Container saas-pedidos-api-1 Waiting 
  Container saas-pedidos-db-1 Waiting 
  Container saas-pedidos-redis-1 Waiting 
- Container saas-pedidos-api-1 Waiting 
+ Container saas-pedidos-db-1 Healthy 
  Container saas-pedidos-api-1 Healthy 
  Container saas-pedidos-redis-1 Healthy 
- Container saas-pedidos-db-1 Healthy 
  Container saas-pedidos-worker-1 Starting 
  Container saas-pedidos-worker-1 Started 
-GET /api/tienda-norte/pedidos/2415/factura (PDF generado por el Background Job) -> HTTP 200
+GET /api/tienda-norte/pedidos/2416/factura (PDF generado por el Background Job) -> HTTP 200
 
 ### Cola en Redis despues de procesar
 PS> docker compose exec -T redis sh -c export REDISCLI_AUTH=$REDIS_PASSWORD; for k in $(redis-cli --scan --pattern \*queues:\*); do t=$(redis-cli type $k); if [ $t = list ]; then echo $k: $(redis-cli llen $k) trabajo/s en espera; fi; done; echo claves totales en Redis: $(redis-cli dbsize)
@@ -212,21 +210,21 @@ claves totales en Redis: 0
 
 ### Log del worker (trabajos procesados)
 PS> docker compose logs --no-color --tail 12 worker
-worker-1  | [entrypoint:worker] 19:21:42 Iniciando: php artisan queue:work redis --sleep=1 --tries=3 --max-time=3600 --verbose
-worker-1  | [entrypoint:worker] 20:02:17 Iniciando: php artisan queue:work redis --sleep=1 --tries=3 --max-time=3600 --verbose
-worker-1  |   2026-12-22 20:02:17 App\Notifications\PedidoActualizado zoyPJ0501LYeQxd9WRpTtXkQyWHOhi2b redis default  RUNNING
-worker-1  |   2026-12-22 20:02:17 App\Notifications\PedidoActualizado zoyPJ0501LYeQxd9WRpTtXkQyWHOhi2b redis default  164.35ms DONE
-worker-1  |   2026-12-22 20:02:17 App\Notifications\PedidoActualizado W3v9S87IoR5DTZJhn9rgHFhZoazW1EYM redis default  RUNNING
-worker-1  |   2026-12-22 20:02:18 App\Notifications\PedidoActualizado W3v9S87IoR5DTZJhn9rgHFhZoazW1EYM redis default  186.26ms DONE
-worker-1  |   2026-12-22 20:02:18 App\Jobs\GenerarFacturaPdf YejUdFlevlIqrWe0dgS3yw8HkgKdC2zE redis default  RUNNING
-worker-1  |   2026-12-22 20:02:18 App\Jobs\GenerarFacturaPdf YejUdFlevlIqrWe0dgS3yw8HkgKdC2zE redis default  586.15ms DONE
-worker-1  |   2026-12-22 20:02:18 App\Notifications\PedidoActualizado zdNVOKeBNWZkUnkXxEVBKqMFW1VoarF9 redis default  RUNNING
-worker-1  |   2026-12-22 20:02:18 App\Notifications\PedidoActualizado zdNVOKeBNWZkUnkXxEVBKqMFW1VoarF9 redis default  13.77ms DONE
-worker-1  |   2026-12-22 20:02:18 App\Notifications\PedidoActualizado Sz30DQYPRvaMeKuGgcXsvhsFcr74xszu redis default  RUNNING
-worker-1  |   2026-12-22 20:02:18 App\Notifications\PedidoActualizado Sz30DQYPRvaMeKuGgcXsvhsFcr74xszu redis default  40.06ms DONE
-PUT /api/tienda-norte/pedidos/2415/estado procesando (admin) -> HTTP 200, estado 'procesando'
-PUT /api/tienda-norte/pedidos/2415/estado enviado (admin) -> HTTP 200, estado 'enviado'
-Aislamiento: el pedido #2415 pedido desde tienda-sur con el token de maria -> HTTP 404
+worker-1  |   2026-12-22 20:02:21 App\Notifications\PedidoActualizado ixDgrl8fGyiouyVOVVVpWnLMkdCnbPqT redis default  38.86ms DONE
+worker-1  | [entrypoint:worker] 20:05:44 Iniciando: php artisan queue:work redis --sleep=1 --tries=3 --max-time=3600 --verbose
+worker-1  |   2026-12-22 20:05:44 App\Notifications\PedidoActualizado mXQ8qe4ARFYOY3r7BLxa0ceKZVkW6Fq5 redis default  RUNNING
+worker-1  |   2026-12-22 20:05:44 App\Notifications\PedidoActualizado mXQ8qe4ARFYOY3r7BLxa0ceKZVkW6Fq5 redis default  177.31ms DONE
+worker-1  |   2026-12-22 20:05:44 App\Notifications\PedidoActualizado oI2jKcihxnFI8Beq7K74x9HBvtQzzPDY redis default  RUNNING
+worker-1  |   2026-12-22 20:05:45 App\Notifications\PedidoActualizado oI2jKcihxnFI8Beq7K74x9HBvtQzzPDY redis default  147.45ms DONE
+worker-1  |   2026-12-22 20:05:45 App\Jobs\GenerarFacturaPdf jB1Xcf03EpcYVWZYMLoNGjfJdKuyjzz1 redis default  RUNNING
+worker-1  |   2026-12-22 20:05:45 App\Jobs\GenerarFacturaPdf jB1Xcf03EpcYVWZYMLoNGjfJdKuyjzz1 redis default  408.10ms DONE
+worker-1  |   2026-12-22 20:05:45 App\Notifications\PedidoActualizado dpy2jXJfR0u5PJwPXia9m5GRG4UxaWe4 redis default  RUNNING
+worker-1  |   2026-12-22 20:05:45 App\Notifications\PedidoActualizado dpy2jXJfR0u5PJwPXia9m5GRG4UxaWe4 redis default  9.55ms DONE
+worker-1  |   2026-12-22 20:05:45 App\Notifications\PedidoActualizado KgeSaFcBYpQ5dld1fm1locMWRzEYeP6F redis default  RUNNING
+worker-1  |   2026-12-22 20:05:45 App\Notifications\PedidoActualizado KgeSaFcBYpQ5dld1fm1locMWRzEYeP6F redis default  21.70ms DONE
+PUT /api/tienda-norte/pedidos/2416/estado procesando (admin) -> HTTP 200, estado 'procesando'
+PUT /api/tienda-norte/pedidos/2416/estado enviado (admin) -> HTTP 200, estado 'enviado'
+Aislamiento: el pedido #2416 pedido desde tienda-sur con el token de maria -> HTTP 404
   >> [9] Flujo E2E y diagnostico en vivo: CUMPLE  (POST /pedidos 201, PUT /estado 200/200, factura del job 200)
 
 ==============================================================================
@@ -279,52 +277,52 @@ redis   restart: unless-stopped
 
 ### docker compose stats --no-stream
 PS> docker compose stats --no-stream
-CONTAINER ID   NAME                    CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O        PIDS
-46c9e7b5997a   saas-pedidos-worker-1   0.14%     55.96MiB / 7.606GiB   0.72%     51.6kB / 117kB    0B / 958kB       2
-0544465088ee   saas-pedidos-web-1      4.94%     12.63MiB / 7.606GiB   0.16%     979kB / 1.01MB    0B / 4.1kB       16
-37d591a44dbd   saas-pedidos-api-1      7.37%     48.48MiB / 7.606GiB   0.62%     644kB / 1.56MB    0B / 324kB       8
-232e09914754   saas-pedidos-redis-1    5.51%     5.312MiB / 7.606GiB   0.07%     3.36MB / 467kB    356kB / 36.9kB   6
-1c7820d64086   saas-pedidos-db-1       2.56%     32.35MiB / 7.606GiB   0.42%     1.88MB / 1.68MB   0B / 3.13MB      10
+CONTAINER ID   NAME                    CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O       PIDS
+46c9e7b5997a   saas-pedidos-worker-1   0.12%     56.19MiB / 7.606GiB   0.72%     51.3kB / 113kB    0B / 881kB      2
+0544465088ee   saas-pedidos-web-1      0.00%     12.01MiB / 7.606GiB   0.15%     1.9MB / 1.94MB    0B / 4.1kB      13
+37d591a44dbd   saas-pedidos-api-1      0.01%     47.77MiB / 7.606GiB   0.61%     866kB / 2.68MB    0B / 324kB      6
+232e09914754   saas-pedidos-redis-1    1.10%     5.426MiB / 7.606GiB   0.07%     4.1MB / 587kB     397kB / 123kB   6
+1c7820d64086   saas-pedidos-db-1       0.04%     29.67MiB / 7.606GiB   0.38%     2.06MB / 1.87MB   0B / 3.13MB     8
 
 ### Ultimas lineas de log (arranque sin errores)
 PS> docker compose logs --no-color --tail 8 db redis api web
-web-1    | 127.0.0.1 - - [22/Dec/2026:20:02:15 +0000] "GET /api/health HTTP/1.1" 200 118 "-" "Wget" "-"
-web-1    | 172.31.0.1 - - [22/Dec/2026:20:02:19 +0000] "GET /api/tienda-norte/pedidos/2415/factura HTTP/1.1" 200 878524 "-" "curl/8.23.0" "-"
-web-1    | 172.31.0.1 - - [22/Dec/2026:20:02:20 +0000] "PUT /api/tienda-norte/pedidos/2415/estado HTTP/1.1" 200 1234 "-" "curl/8.23.0" "-"
-web-1    | 172.31.0.1 - - [22/Dec/2026:20:02:20 +0000] "PUT /api/tienda-norte/pedidos/2415/estado HTTP/1.1" 200 1352 "-" "curl/8.23.0" "-"
-web-1    | 172.31.0.1 - - [22/Dec/2026:20:02:21 +0000] "POST /api/tienda-sur/login HTTP/1.1" 200 296 "-" "curl/8.23.0" "-"
-web-1    | 172.31.0.1 - - [22/Dec/2026:20:02:21 +0000] "GET /api/tienda-sur/pedidos/2415 HTTP/1.1" 404 47 "-" "curl/8.23.0" "-"
-redis-1  | 102:C 22 Dec 2026 19:22:00.098 * DB saved on disk
 db-1     | 2026-12-22 19:21:56.877 UTC [28] LOG:  checkpoint complete: wrote 9 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.009 s, sync=0.012 s, total=0.042 s; sync files=8, longest=0.004 s, average=0.002 s; distance=7 kB, estimate=7 kB; lsn=0/2850320, redo lsn=0/2850320
-redis-1  | 102:C 22 Dec 2026 19:22:00.099 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
 db-1     | 2026-12-22 19:21:56.888 UTC [7] LOG:  database system is ready to accept connections
 db-1     | 2026-12-22 20:01:22.104 UTC [1452] ERROR:  new row violates row-level security policy for table "products"
 api-1    |    INFO  Seeding database.  
-redis-1  | 1:M 22 Dec 2026 19:22:00.180 * Background saving terminated with success
-redis-1  | 1:M 22 Dec 2026 20:02:11.365 * 1 changes in 60 seconds. Saving...
+redis-1  | 1653:C 22 Dec 2026 20:03:12.118 * DB saved on disk
+redis-1  | 1653:C 22 Dec 2026 20:03:12.119 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+redis-1  | 1:M 22 Dec 2026 20:03:12.176 * Background saving terminated with success
+redis-1  | 1:M 22 Dec 2026 20:05:38.703 * 1 changes in 60 seconds. Saving...
+redis-1  | 1:M 22 Dec 2026 20:05:38.704 * Background saving started by pid 1881
+web-1    | 172.31.0.1 - - [22/Dec/2026:20:05:41 +0000] "POST /api/tienda-norte/pedidos/2416/pago HTTP/1.1" 200 1068 "-" "curl/8.23.0" "-"
+redis-1  | 1881:C 22 Dec 2026 20:05:38.715 * DB saved on disk
+web-1    | 172.31.0.1 - - [22/Dec/2026:20:05:46 +0000] "GET /api/tienda-norte/pedidos/2416/factura HTTP/1.1" 200 878527 "-" "curl/8.23.0" "-"
 db-1     | 2026-12-22 20:01:22.104 UTC [1452] STATEMENT:  insert into "products" ("tenant_id", "sku", "name", "price", "stock", "active") values ($1, $2, $3, $4, $5, $6)
-api-1    | 
-redis-1  | 1:M 22 Dec 2026 20:02:11.366 * Background saving started by pid 1537
-web-1    | 127.0.0.1 - - [22/Dec/2026:20:02:26 +0000] "GET /api/health HTTP/1.1" 200 118 "-" "Wget" "-"
-redis-1  | 1537:C 22 Dec 2026 20:02:11.384 * DB saved on disk
-web-1    | 127.0.0.1 - - [22/Dec/2026:20:02:36 +0000] "GET /api/health HTTP/1.1" 200 118 "-" "Wget" "-"
-api-1    | La base ya tiene datos: se omite el seed.
-api-1    | [entrypoint:api] 19:21:34 Iniciando: php-fpm --nodaemonize
 db-1     | 2026-12-22 20:01:22.106 UTC [1452] ERROR:  current transaction is aborted, commands ignored until end of transaction block
-api-1    | [22-Dec-2026 19:21:34] NOTICE: [pool www] 'user' directive is ignored when FPM is not running as root
 db-1     | 2026-12-22 20:01:22.106 UTC [1452] STATEMENT:  select set_config('app.tenant_id', $1, false)
 db-1     | 2026-12-22 20:02:04.550 UTC [28] LOG:  checkpoint starting: time
 db-1     | 2026-12-22 20:02:35.388 UTC [28] LOG:  checkpoint complete: wrote 295 buffers (1.8%); 0 WAL file(s) added, 0 removed, 0 recycled; write=30.568 s, sync=0.250 s, total=30.839 s; sync files=203, longest=0.032 s, average=0.002 s; distance=1373 kB, estimate=1373 kB; lsn=0/29E6CA8, redo lsn=0/29A78D0
+redis-1  | 1881:C 22 Dec 2026 20:05:38.715 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
+redis-1  | 1:M 22 Dec 2026 20:05:38.806 * Background saving terminated with success
+api-1    | 
+web-1    | 172.31.0.1 - - [22/Dec/2026:20:05:47 +0000] "PUT /api/tienda-norte/pedidos/2416/estado HTTP/1.1" 200 1234 "-" "curl/8.23.0" "-"
+web-1    | 172.31.0.1 - - [22/Dec/2026:20:05:47 +0000] "PUT /api/tienda-norte/pedidos/2416/estado HTTP/1.1" 200 1352 "-" "curl/8.23.0" "-"
+web-1    | 172.31.0.1 - - [22/Dec/2026:20:05:48 +0000] "POST /api/tienda-sur/login HTTP/1.1" 200 296 "-" "curl/8.23.0" "-"
+web-1    | 127.0.0.1 - - [22/Dec/2026:20:05:48 +0000] "GET /api/health HTTP/1.1" 200 118 "-" "Wget" "-"
+web-1    | 172.31.0.1 - - [22/Dec/2026:20:05:48 +0000] "GET /api/tienda-sur/pedidos/2416 HTTP/1.1" 404 47 "-" "curl/8.23.0" "-"
+web-1    | 127.0.0.1 - - [22/Dec/2026:20:05:58 +0000] "GET /api/health HTTP/1.1" 200 118 "-" "Wget" "-"
+api-1    | La base ya tiene datos: se omite el seed.
+api-1    | [entrypoint:api] 19:21:34 Iniciando: php-fpm --nodaemonize
+api-1    | [22-Dec-2026 19:21:34] NOTICE: [pool www] 'user' directive is ignored when FPM is not running as root
 api-1    | [22-Dec-2026 19:21:34] NOTICE: [pool www] 'group' directive is ignored when FPM is not running as root
 api-1    | [22-Dec-2026 19:21:34] NOTICE: fpm is running, pid 8
 api-1    | [22-Dec-2026 19:21:34] NOTICE: ready to handle connections
-redis-1  | 1537:C 22 Dec 2026 20:02:11.385 * Fork CoW for RDB: current 0 MB, peak 0 MB, average 0 MB
-redis-1  | 1:M 22 Dec 2026 20:02:11.468 * Background saving terminated with success
 
 ==============================================================================
 RESUMEN (Lista de cotejo de la Ficha de Validacion Cruzada)
 ==============================================================================
-[1] Estructura declarativa y secretos        NO
+[1] Estructura declarativa y secretos        SI
 [2] Despliegue limpio reproducible           SI
 [3] Multi-stage build optimizado             SI
 [4] Ejecucion sin usuario root               SI
@@ -334,5 +332,5 @@ RESUMEN (Lista de cotejo de la Ficha de Validacion Cruzada)
 [8] Reinicio automatico (resiliencia)        SI
 [9] Flujo E2E y diagnostico en vivo          SI
 
-VERIFICACION CON OBSERVACIONES: 1 de 9 criterios no se cumplieron.
+VERIFICACION CORRECTA: 9 de 9 criterios cumplidos.
 Evidencia completa: C:\saas-pedidos-laravel\resultados\endurecimiento\verificacion-SKAY.txt

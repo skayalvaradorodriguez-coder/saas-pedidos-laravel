@@ -1,8 +1,8 @@
-Verificacion en el equipo **SKAY** (usuario USER), 2026-12-22 15:02
+Verificacion en el equipo **SKAY** (usuario USER), 2026-12-22 15:06
 
 | N.° | Criterio | Cumple | Evidencia |
 |---|---|---|---|
-| 1 | Estructura declarativa y secretos | No | services/networks/volumes/env_file; .env fuera de Git; sin credenciales en el codigo |
+| 1 | Estructura declarativa y secretos | Sí | services/networks/volumes/env_file; .env fuera de Git; sin credenciales en el codigo |
 | 2 | Despliegue limpio reproducible | Sí | up --build OK; servicios healthy: si |
 | 3 | Multi-stage build optimizado | Sí | 6 etapas FROM; sin PHPUnit ni Composer en la imagen final; 981 MB -> 207 MB (reduccion del 78.9 %) |
 | 4 | Ejecucion sin usuario root | Sí | api y worker corren como appuser (uid 1000); codigo de solo lectura |
