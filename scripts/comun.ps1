@@ -7,7 +7,14 @@ $Global:Raiz = Split-Path -Parent $PSScriptRoot
 $Global:Resultados = Join-Path $Global:Raiz 'resultados'
 New-Item -ItemType Directory -Force -Path $Global:Resultados | Out-Null
 $Global:Inv = [Globalization.CultureInfo]::InvariantCulture
-if (-not $Global:BaseUrl) { $Global:BaseUrl = 'http://127.0.0.1:8080' }
+# Puerto de Nginx: APP_PORT del archivo .env (8080 si no esta definido)
+$Global:PuertoApp = 8080
+$envArchivo = Join-Path $Global:Raiz '.env'
+if (Test-Path $envArchivo) {
+    $linea = Select-String -Path $envArchivo -Pattern '^\s*APP_PORT\s*=\s*(\d+)' | Select-Object -First 1
+    if ($linea) { $Global:PuertoApp = [int]$linea.Matches[0].Groups[1].Value }
+}
+if (-not $Global:BaseUrl) { $Global:BaseUrl = 'http://127.0.0.1:' + $Global:PuertoApp }
 # Tienda (tenant) usada por defecto en mediciones y demo
 if (-not $Global:Tienda) { $Global:Tienda = 'tienda-norte' }
 

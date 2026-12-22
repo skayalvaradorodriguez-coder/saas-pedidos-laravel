@@ -170,10 +170,10 @@ if ($cfg) {
     }
 }
 Anotar ''
-Anotar '### Prueba de conexion desde el HOST (debe estar cerrado salvo 8080)' 'Yellow'
+Anotar ('### Prueba de conexion desde el HOST (debe estar cerrado salvo ' + $Global:PuertoApp + ')') 'Yellow'
 $pruebas = @(
     @{ N = 'PostgreSQL'; P = 5432; Esperado = $false }, @{ N = 'PostgreSQL (puerto anterior)'; P = 5434; Esperado = $false },
-    @{ N = 'Redis'; P = 6379; Esperado = $false }, @{ N = 'Nginx / API'; P = 8080; Esperado = $true })
+    @{ N = 'Redis'; P = 6379; Esperado = $false }, @{ N = 'Nginx / API'; P = $Global:PuertoApp; Esperado = $true })
 $okPuertos = $true
 $ajenos = @()
 foreach ($t in $pruebas) {
