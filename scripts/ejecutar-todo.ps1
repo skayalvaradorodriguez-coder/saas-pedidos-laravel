@@ -25,6 +25,7 @@ function Paso([string]$Nombre, [scriptblock]$Bloque) {
     return $ok
 }
 
+Asegurar-Env
 docker version --format '{{.Server.Version}}' *> $null
 if ($LASTEXITCODE -ne 0) { Write-Host 'Docker no responde. Abre Docker Desktop, espera a que diga "Engine running" y vuelve a ejecutar.' -ForegroundColor Red; exit 1 }
 

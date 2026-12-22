@@ -1,0 +1,99 @@
+AUDITORIA INICIAL - 2026-12-22 14:01:00 - equipo SKAY - usuario USER
+
+### Version de Docker
+PS> docker version --format "Cliente {{.Client.Version}} / Servidor {{.Server.Version}}"
+Cliente 29.5.3 / Servidor 29.5.3
+
+### Contenedores y puertos publicados (docker compose ps)
+PS> docker compose -f docker-compose.yml ps
+NAME         IMAGE                         COMMAND                  SERVICE   CREATED       STATUS                   PORTS
+saas-app     saas-pedidos-laravel:latest   "sh /var/www/html/do…"   app       2 weeks ago   Up 7 minutes (healthy)   0.0.0.0:8080->8000/tcp, [::]:8080->8000/tcp
+saas-db      postgres:16-alpine            "docker-entrypoint.s…"   db        2 weeks ago   Up 8 minutes (healthy)   0.0.0.0:5434->5432/tcp, [::]:5434->5432/tcp
+saas-queue   saas-pedidos-laravel:latest   "php artisan queue:w…"   queue     2 weeks ago   Up 7 minutes             8000/tcp
+
+### Tamano de la imagen original
+PS> docker image ls saas-pedidos-laravel --format "{{.Repository}}:{{.Tag}}  {{.Size}}"
+saas-pedidos-laravel:latest  981MB
+
+### Imagen base y capas
+PS> docker image inspect saas-pedidos-laravel:latest --format "Tamano en bytes: {{.Size}} | Usuario configurado: [{{.Config.User}}] | Entrypoint: {{.Config.Entrypoint}}"
+Tamano en bytes: 245015836 | Usuario configurado: [] | Entrypoint: [sh /var/www/html/docker/app/entrypoint.sh]
+
+### Usuario del proceso en la API (app)
+PS> docker compose -f docker-compose.yml exec -T app sh -c "whoami; id"
+root
+uid=0(root) gid=0(root) groups=0(root)
+
+### Usuario del proceso en el worker (queue)
+PS> docker compose -f docker-compose.yml exec -T queue sh -c "whoami; id"
+root
+uid=0(root) gid=0(root) groups=0(root)
+
+### Servidor HTTP usado por la API (proceso principal)
+PS> docker compose -f docker-compose.yml exec -T app sh -c "cat /proc/1/cmdline | tr '\000' ' '; echo"
+php artisan serve --host=0.0.0.0 --port=8000 --no-reload 
+
+### Dependencias de DESARROLLO dentro de la imagen
+PS> docker compose -f docker-compose.yml exec -T app sh -c "ls -d vendor/phpunit vendor/mockery vendor/fakerphp vendor/laravel/sail vendor/laravel/pint 2>&1"
+vendor/fakerphp
+vendor/laravel/pint
+vendor/laravel/sail
+vendor/mockery
+vendor/phpunit
+
+### Herramientas de compilacion dentro de la imagen
+PS> docker compose -f docker-compose.yml exec -T app sh -c "for h in composer git unzip gcc curl; do command -v $h || echo $h-no-instalado; done"
+/usr/bin/composer
+/usr/bin/git
+/usr/bin/unzip
+/usr/bin/gcc
+/usr/bin/curl
+
+### Permisos de storage y bootstrap/cache
+PS> docker compose -f docker-compose.yml exec -T app sh -c "ls -ld storage bootstrap/cache"
+drwxrwxrwx 1 root root 4096 Dec  6 06:21 bootstrap/cache
+drwxrwxrwx 1 root root 4096 Dec  6 05:31 storage
+
+### Politicas de reinicio
+PS> docker inspect -f "{{.Name}}  restart={{.HostConfig.RestartPolicy.Name}}" saas-app saas-queue saas-db
+/saas-app  restart=no
+/saas-queue  restart=unless-stopped
+/saas-db  restart=no
+
+### Redes usadas por los contenedores
+PS> docker inspect -f "{{.Name}}  redes={{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}" saas-app saas-queue saas-db
+/saas-app  redes=saas-pedidos_default 
+/saas-queue  redes=saas-pedidos_default 
+/saas-db  redes=saas-pedidos_default 
+
+### Credenciales escritas en docker-compose.yml
+PS> findstr /n /i "PASSWORD APP_KEY" docker-compose.yml
+10:      POSTGRES_PASSWORD: saas_secret
+36:      APP_KEY: "base64:mL2o0GK4nkHZ6da8VeUcYxh3srV052AfftomVChTflw="
+49:      DB_PASSWORD: saas_app_secret
+82:      APP_KEY: "base64:mL2o0GK4nkHZ6da8VeUcYxh3srV052AfftomVChTflw="
+95:      DB_PASSWORD: saas_app_secret
+
+### Credenciales escritas en el script SQL de PostgreSQL
+PS> findstr /n /i "PASSWORD" docker\postgres\init\01-crear-base-de-pruebas.sql
+6:CREATE ROLE saas_app LOGIN PASSWORD 'saas_app_secret' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+
+### Bind mounts declarados
+PS> findstr /n /c:"./" docker-compose.yml
+16:      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+### Servicio Redis
+PS> findstr /n /i "redis" docker-compose.yml
+
+### Prueba de puertos desde el HOST
+PostgreSQL localhost:5434 -> ABIERTO (acepta conexiones desde el host)
+PostgreSQL localhost:5432 -> ABIERTO (acepta conexiones desde el host)
+Redis      localhost:6379 -> ABIERTO (acepta conexiones desde el host)
+API        localhost:8080 -> ABIERTO (acepta conexiones desde el host)
+
+### Consumo de recursos (docker stats)
+PS> docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}" saas-app saas-queue saas-db
+NAME         CPU %     MEM USAGE / LIMIT
+saas-app     0.17%     119.5MiB / 7.606GiB
+saas-queue   0.16%     43.82MiB / 7.606GiB
+saas-db      8.31%     41.65MiB / 7.606GiB

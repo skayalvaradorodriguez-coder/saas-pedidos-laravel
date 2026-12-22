@@ -76,7 +76,7 @@ $salida = [ordered]@{
     base_url = $BaseUrl
     solicitudes_por_endpoint = $N
     calentamiento = $Calentamiento
-    optimizaciones = ("" + (docker compose exec -T app printenv QUERY_OPTIMIZATIONS 2>$null)).Trim()
+    optimizaciones = ("" + (docker compose exec -T api printenv QUERY_OPTIMIZATIONS 2>$null)).Trim()
     resultados = $resultados
 }
 $ruta = Guardar-Json $salida "api-$Etiqueta.json"

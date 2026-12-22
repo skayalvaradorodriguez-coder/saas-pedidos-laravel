@@ -10,20 +10,20 @@ Set-Location $Global:Raiz
 function Reiniciar-App([string]$Optimizar) {
     $env:QUERY_OPTIMIZATIONS = $Optimizar
     # Sincrono: compose recrea el contenedor (cambio de variable) antes de devolver el control
-    [void](Ejecutar 'docker compose up -d app')
+    [void](Ejecutar 'docker compose up -d api')
     $reloj = [System.Diagnostics.Stopwatch]::StartNew()
     [void](Esperar-Health $reloj)
-    $valor = ("" + (docker compose exec -T app printenv QUERY_OPTIMIZATIONS)).Trim()
+    $valor = ("" + (docker compose exec -T api printenv QUERY_OPTIMIZATIONS)).Trim()
     Write-Host "  App reiniciada con QUERY_OPTIMIZATIONS=$valor" -ForegroundColor Gray
 }
 
 Escribir-Paso 'ANTES: sin carga anticipada y sin indices de rendimiento'
 Reiniciar-App 'false'
-[void](Ejecutar 'docker compose exec -T app php artisan migrate:rollback --step=1 --force')
+[void](Ejecutar 'docker compose exec -T api php artisan migrate:rollback --step=1 --force')
 & "$PSScriptRoot\medir-api.ps1" -N $N -BaseUrl $BaseUrl -Etiqueta 'antes'
 
 Escribir-Paso 'DESPUES: con carga anticipada (eager loading) e indices'
-[void](Ejecutar 'docker compose exec -T app php artisan migrate --force')
+[void](Ejecutar 'docker compose exec -T api php artisan migrate --force')
 Reiniciar-App 'true'
 & "$PSScriptRoot\medir-api.ps1" -N $N -BaseUrl $BaseUrl -Etiqueta 'despues'
 Remove-Item Env:QUERY_OPTIMIZATIONS -ErrorAction SilentlyContinue

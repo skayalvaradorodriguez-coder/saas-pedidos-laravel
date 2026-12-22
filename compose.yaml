@@ -1,0 +1,182 @@
+# =============================================================================
+# SaaS de pedidos multitenant — perfil ENDURECIDO (producción)
+#
+#   Internet/host ──8080──▶ web (Nginx, sin root) ──FastCGI 9000──▶ api (PHP-FPM, appuser)
+#                                                                   worker (queue:work, appuser)
+#                                           red interna "backend" ──▶ db (PostgreSQL 5432)
+#                                                                 └─▶ redis (6379, colas/caché/sesiones)
+#
+# - Único puerto publicado en el host: 8080 (web). PostgreSQL y Redis NO tienen "ports:".
+# - Secretos: solo en el archivo .env (no versionado), inyectado con env_file.
+# - Datos: volúmenes nombrados gestionados por Docker (sin bind mounts de código).
+# - Arranque ordenado con healthchecks + depends_on: condition: service_healthy.
+# - Reinicio automático: restart: unless-stopped en todos los servicios.
+#
+# Despliegue en una máquina limpia:   cp .env.example .env   y   docker compose up -d --build
+# =============================================================================
+name: saas-pedidos
+
+x-app-base: &app-base
+  build:
+    context: .
+    target: runtime
+  image: saas-pedidos-api:1.0
+  env_file:
+    - .env
+  volumes:
+    # Facturas PDF y clave generada: compartidas entre api (descarga) y worker (generación)
+    - app_storage:/var/www/html/storage/app
+  networks:
+    - backend
+  # tini como PID 1: reenvía señales y permite simular la caída abrupta del proceso principal
+  init: true
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+services:
+  # ---------------------------------------------------------------------------
+  # Punto de entrada HTTP (único servicio con ports:)
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      target: web
+    image: saas-pedidos-web:1.0
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health | grep -q '\"status\":\"ok\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # ---------------------------------------------------------------------------
+  # API Laravel (PHP-FPM). Solo accesible desde la red interna (FastCGI 9000).
+  # ---------------------------------------------------------------------------
+  api:
+    <<: *app-base
+    environment:
+      CONTAINER_ROLE: api
+      # Solo para scripts/comparar-optimizacion.ps1 (medición antes/después de la T3)
+      QUERY_OPTIMIZATIONS: "${QUERY_OPTIMIZATIONS:-true}"
+    expose:
+      - "9000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # GET /api/health por FastCGI: comprueba PostgreSQL y Redis desde Laravel
+      test: ["CMD", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # El primer arranque migra y carga los datos de demostración (puede tardar)
+      start_period: 300s
+      start_interval: 3s
+
+  # ---------------------------------------------------------------------------
+  # Worker de colas (Background Jobs: notificaciones y facturas PDF) sobre Redis
+  # ---------------------------------------------------------------------------
+  worker:
+    <<: *app-base
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=1", "--tries=3", "--max-time=3600", "--verbose"]
+    environment:
+      CONTAINER_ROLE: worker
+    healthcheck:
+      # El proceso queue:work debe seguir vivo
+      test: ["CMD-SHELL", "pgrep -f 'queue:work' > /dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16 — SIN ports: (solo red interna)
+  # ---------------------------------------------------------------------------
+  db:
+    build:
+      context: ./docker/postgres
+    image: saas-pedidos-db:1.0
+    init: true
+    env_file:
+      - .env
+    expose:
+      - "5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      # -h 127.0.0.1 (TCP): durante la inicialización PostgreSQL solo escucha por socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+      start_interval: 2s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  # ---------------------------------------------------------------------------
+  # Redis 7 — colas, caché y sesiones. Con contraseña y SIN ports: (solo red interna)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7.4-alpine
+    env_file:
+      - .env
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --save 60 1"]
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  # Red pública: solo la usa Nginx para recibir el puerto 8080 del host
+  frontend:
+    driver: bridge
+  # Red privada: api, worker, db y redis se comunican por nombre de servicio (DNS interno).
+  # internal: true → sin salida a Internet ni acceso desde fuera de Docker.
+  backend:
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+  redis_data:
+  app_storage:

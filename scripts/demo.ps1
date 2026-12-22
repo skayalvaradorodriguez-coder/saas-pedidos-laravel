@@ -48,7 +48,7 @@ Pausa
 $stockInicial = [int]$pn.stock
 if ($stockInicial -lt $Cantidad) {
     Mostrar "   El stock de DEMO-001 ($stockInicial) es menor que $Cantidad. Reinicia los datos con:" 'Yellow'
-    Mostrar '   docker compose exec app php artisan migrate:fresh --seed --force' 'Yellow'
+    Mostrar '   docker compose exec api php artisan migrate:fresh --seed --force' 'Yellow'
     exit 1
 }
 

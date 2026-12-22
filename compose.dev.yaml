@@ -1,0 +1,41 @@
+# =============================================================================
+# Perfil de DESARROLLO local (NO es el perfil endurecido; no se usa para desplegar).
+# Se combina con compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#
+# Diferencias con producción:
+#   - api y worker usan la etapa "dev" (incluye Composer y PHPUnit)
+#   - el código se monta con bind mount (hot-reload: los cambios se ven sin reconstruir)
+#   - PostgreSQL publica 127.0.0.1:5434 para clientes locales (pgAdmin, DBeaver)
+#
+# Las pruebas automáticas se ejecutan con scripts/ejecutar-pruebas.ps1.
+# =============================================================================
+services:
+  api:
+    build:
+      target: dev
+    image: saas-pedidos-api:dev
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+    volumes:
+      - .:/var/www/html
+      # vendor/ con dependencias de desarrollo: se conserva el de la imagen
+      - /var/www/html/vendor
+      - app_storage:/var/www/html/storage/app
+
+  worker:
+    build:
+      target: dev
+    image: saas-pedidos-api:dev
+    environment:
+      APP_ENV: local
+    volumes:
+      - .:/var/www/html
+      - /var/www/html/vendor
+      - app_storage:/var/www/html/storage/app
+
+  db:
+    ports:
+      - "127.0.0.1:5434:5432"

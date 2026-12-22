@@ -85,9 +85,46 @@ function Probar-Health {
     return ($codigo -eq '200' -and $cuerpo -match '"status":"ok"' -and $cuerpo -match '"database":"ok"')
 }
 
-function Estado-Db {
-    $e = (docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' saas-db 2>$null)
+# Id del contenedor de un servicio de compose.yaml (api, worker, web, db, redis)
+function Id-Servicio([string]$Servicio) {
+    return ("" + (docker compose ps -q $Servicio 2>$null)).Trim()
+}
+
+function Estado-Servicio([string]$Servicio) {
+    $id = Id-Servicio $Servicio
+    if (-not $id) { return '' }
+    $e = (docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' $id 2>$null)
     return ("" + $e).Trim()
+}
+
+function Estado-Db { return (Estado-Servicio 'db') }
+
+# Crea .env a partir de .env.example (con contrasenas aleatorias) si todavia no existe
+function Asegurar-Env {
+    if (-not (Test-Path (Join-Path $Global:Raiz '.env'))) {
+        Write-Host 'No existe .env: se crea a partir de .env.example con contrasenas aleatorias' -ForegroundColor Yellow
+        & (Join-Path $PSScriptRoot 'generar-env.ps1')
+    }
+}
+
+# Quien escucha en un puerto del host (proceso de Windows y, si aplica, contenedor que lo publica)
+function Duenio-Puerto([int]$Puerto) {
+    $c = Get-NetTCPConnection -LocalPort $Puerto -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cont = (@(docker ps --filter "publish=$Puerto" --format '{{.Names}}' 2>$null) -join ', ')
+    $propio = (@(docker ps --filter "publish=$Puerto" --filter 'label=com.docker.compose.project=saas-pedidos' --format '{{.Names}}' 2>$null) -join ', ')
+    $proc = ''
+    if ($c) { $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue; if ($p) { $proc = $p.ProcessName } }
+    return [pscustomobject]@{ Proceso = $proc; Contenedores = $cont; DeEsteProyecto = $propio }
+}
+
+# Prueba una conexion TCP desde el host. Devuelve $true si el puerto acepta conexiones.
+function Puerto-Abierto([string]$HostName, [int]$Puerto, [int]$TimeoutMs = 2000) {
+    $c = New-Object System.Net.Sockets.TcpClient
+    try {
+        $t = $c.BeginConnect($HostName, $Puerto, $null, $null)
+        if ($t.AsyncWaitHandle.WaitOne($TimeoutMs) -and $c.Connected) { $c.EndConnect($t); return $true }
+        return $false
+    } catch { return $false } finally { $c.Close() }
 }
 
 # Espera a que /api/health responda correctamente. Registra tambien cuando PostgreSQL paso a "healthy".

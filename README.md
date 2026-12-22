@@ -11,7 +11,108 @@ Es la versión en Laravel del proyecto [`saas-pedidos-api`](https://github.com/s
 | Laravel Sanctum | 4 — tokens Bearer con claims de tienda, rol y alcances (scopes) |
 | Laravel Queues | worker en su propio contenedor — notificaciones y facturas PDF |
 | DomPDF | facturas PDF generadas en segundo plano |
-| Docker Compose | 3 contenedores: `saas-app` (8080), `saas-queue`, `saas-db` (5434) |
+| Docker Compose | 5 servicios endurecidos: `web` (Nginx, 8080), `api` (PHP-FPM), `worker` (colas), `db` (PostgreSQL), `redis` |
+| Redis | 7 — colas de trabajos, caché y sesiones |
+
+---
+
+## 0. Despliegue endurecido con Docker Compose (Unidad 4)
+
+Arquitectura distribuida lista para producción dentro de una red aislada. **El único puerto abierto en el host es el 8080 (Nginx).** PostgreSQL y Redis no publican puertos: solo se alcanzan por nombre de servicio dentro de la red privada `backend`.
+
+```mermaid
+flowchart LR
+    U["Navegador / Postman / Bruno"] -- "localhost:8080" --> W
+    subgraph host["Máquina anfitriona (host)"]
+      subgraph fe["red frontend (bridge)"]
+        W["web<br/>Nginx sin root<br/>:8080"]
+      end
+      subgraph be["red backend (bridge, internal: true)"]
+        A["api<br/>Laravel PHP-FPM<br/>appuser :9000"]
+        Q["worker<br/>queue:work<br/>appuser"]
+        D[("db<br/>PostgreSQL 16<br/>:5432")]
+        R[("redis<br/>Redis 7<br/>:6379")]
+      end
+    end
+    W -- "FastCGI api:9000" --> A
+    A -- "db:5432" --> D
+    A -- "redis:6379" --> R
+    Q -- "db:5432" --> D
+    Q -- "redis:6379 (cola)" --> R
+    D --- V1[("volumen pgdata")]
+    R --- V2[("volumen redis_data")]
+    A --- V3[("volumen app_storage<br/>facturas PDF")]
+    Q --- V3
+```
+
+| Servicio | Imagen | Usuario | Puerto en el host | Healthcheck | Reinicio |
+|---|---|---|---|---|---|
+| `web` | `saas-pedidos-web:1.0` (nginx-unprivileged) | nginx (101) | **8080** | `GET /api/health` | unless-stopped |
+| `api` | `saas-pedidos-api:1.0` (PHP-FPM Alpine, multi-etapa) | appuser (1000) | — (`expose: 9000`) | `GET /api/health` por FastCGI | unless-stopped |
+| `worker` | `saas-pedidos-api:1.0` | appuser (1000) | — | proceso `queue:work` vivo | unless-stopped |
+| `db` | `saas-pedidos-db:1.0` (postgres:16-alpine) | postgres | — (`expose: 5432`) | `pg_isready -U … -d …` | unless-stopped |
+| `redis` | `redis:7.4-alpine` (con contraseña) | redis | — (`expose: 6379`) | `redis-cli ping` | unless-stopped |
+
+Arranque ordenado: `db` y `redis` healthy → `api` (migra y carga datos) healthy → `worker` y `web`.
+
+### Despliegue en una máquina limpia
+
+Requisitos: Git y Docker Desktop (o Docker Engine con Compose v2).
+
+```bash
+git clone https://github.com/skayalvaradorodriguez-coder/saas-pedidos-laravel.git
+cd saas-pedidos-laravel
+cp .env.example .env            # Windows: copy .env.example .env
+docker compose up -d --build
+```
+
+El primer arranque construye las imágenes, migra la base y carga los datos de demostración (2 a 5 minutos). Cuando `docker compose ps` muestre todos los servicios `healthy`, abre http://localhost:8080.
+
+- Para usar contraseñas aleatorias en lugar de las de ejemplo: `powershell -File .\scripts\generar-env.ps1` (Windows) o `sh scripts/generar-env.sh` (Linux/macOS) **en lugar de** copiar el archivo.
+- Si `APP_KEY` queda vacía, el contenedor `api` genera una clave aleatoria la primera vez y la guarda en el volumen privado `app_storage`.
+
+### Diagnóstico en vivo
+
+```bash
+docker compose ps                                  # estado healthy y puertos (solo web publica 8080)
+docker compose logs -f api worker                  # arranque y Background Jobs procesados desde Redis
+docker compose stats                               # consumo de recursos
+docker compose exec api sh -c "whoami; id"         # appuser, uid=1000 (sin root)
+docker compose exec worker sh -c "whoami; id"
+docker compose exec api php artisan migrate:status
+docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+En Windows, `scripts\verificar-endurecimiento.ps1` comprueba todo automáticamente y guarda la evidencia en `resultados\endurecimiento\`:
+- usuario no root;
+- puertos 5432 y 6379 cerrados desde el host;
+- red interna y volúmenes;
+- persistencia tras `down`/`up`;
+- reinicio automático tras matar procesos;
+- flujo E2E con la cola en Redis.
+
+Con `-SinReconstruir` verifica un despliegue que ya está levantado.
+
+### Qué se endureció (auditoría antes / después)
+
+| Hallazgo en la versión U3 T4 | Corrección |
+|---|---|
+| `APP_KEY` y contraseñas escritas en `docker-compose.yml` y en un `.sql` | Todo en `.env` (no versionado) inyectado con `env_file`; `.env.example` sin secretos; script de inicialización de PostgreSQL que lee variables |
+| Imagen de una sola etapa (Debian) con Composer, git, unzip y PHPUnit | `Dockerfile` multi-etapa: `php-ext` y `vendor` (builder) → `runtime` PHP-FPM Alpine con `composer install --no-dev --optimize-autoloader`; `.dockerignore` completo |
+| Procesos como `root` y `chmod 777` | `USER appuser` (uid 1000); el código es de root y de solo lectura; appuser solo escribe en `storage/` y `bootstrap/cache/`; `cap_drop: ALL` y `no-new-privileges` |
+| PostgreSQL publicado en el host (5434) | Sin `ports:` en `db` ni `redis`; red `backend` interna; único punto de entrada: Nginx 8080 |
+| Servidor de desarrollo `php artisan serve` | Nginx + PHP-FPM |
+| Cola en la base de datos y sin Redis | Redis con contraseña y AOF para colas, caché y sesiones |
+| Sin política de reinicio en `app` y `db`; sin red declarada | `restart: unless-stopped` e `init: true` en todos; redes `frontend`/`backend` declaradas |
+| Bind mount de la carpeta de inicialización | Script copiado dentro de la imagen `saas-pedidos-db`; los bind mounts solo existen en `compose.dev.yaml` (desarrollo) |
+
+### Perfil de desarrollo
+
+`compose.dev.yaml` agrega bind mount del código (hot-reload), dependencias de desarrollo y PostgreSQL en `127.0.0.1:5434`. **No se usa para desplegar.**
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+```
 
 ---
 
@@ -26,7 +127,7 @@ Es la versión en Laravel del proyecto [`saas-pedidos-api`](https://github.com/s
 | **Controlador** (intermediario) | `app/Http/Controllers/Web/*` (devuelven vistas) y `app/Http/Controllers/Api/*` (devuelven JSON) |
 | API desacoplada (variante moderna del MVC) | `routes/api.php` — mismo modelo, salida JSON para un frontend SPA, Bruno o Postman |
 | Documentación viva (OpenAPI / Swagger) | `public/openapi.yaml` + vista `/docs` |
-| Entorno ágil y reproducible | `Dockerfile`, `docker-compose.yml`, `composer.lock`, `scripts/*.ps1` |
+| Entorno ágil y reproducible | `Dockerfile` multi-etapa, `compose.yaml`, `composer.lock`, `scripts/*.ps1` |
 
 **Vistas del cliente** (`/{tienda}`):
 - catálogo con filtro por categoría y búsqueda;
@@ -141,7 +242,7 @@ pendiente ──► pagado ──► procesando ──► enviado
   - `4000 0000 0000 0002` se rechaza con **402**, y el intento queda registrado;
   - solo se guardan los 4 últimos dígitos.
 - **Cancelación:** se puede cancelar desde pendiente, pagado o procesando. Repone el stock una sola vez, garantizado por el bloqueo, `stock_restored_at` y un índice único, y además reembolsa el pago aprobado. El cliente solo cancela mientras el pedido está *pendiente* o *pagado*.
-- **Colas:** `PedidoActualizado` (notificación por base de datos y correo) y `GenerarFacturaPdf` (job). Las procesa el contenedor `saas-queue`. La respuesta HTTP no espera.
+- **Colas:** `PedidoActualizado` (notificación por base de datos y correo) y `GenerarFacturaPdf` (job). Las procesa el contenedor `worker` desde la cola de Redis. La respuesta HTTP no espera.
 
 ### API REST (prefijo `/api/{tienda}`)
 
@@ -181,13 +282,12 @@ Ese script hace todo en orden y deja las evidencias en `resultados\`:
 Comandos manuales, al estilo de la clase:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\preparar-proyecto.ps1   # solo la primera vez
 docker compose up -d --build
-docker compose exec -T app php artisan test
-docker compose exec -T app php artisan route:list --path=api
-docker compose exec -T app php artisan migrate:fresh --seed --force        # reiniciar los datos
-docker compose logs -f queue                                               # ver el worker de la cola
-docker compose exec -T db psql -U saas -d saas_pedidos
+powershell -ExecutionPolicy Bypass -File .\scripts\ejecutar-pruebas.ps1   # PHPUnit en un contenedor de desarrollo
+docker compose exec api php artisan route:list --path=api
+docker compose exec api php artisan migrate:fresh --seed --force        # reiniciar los datos
+docker compose logs -f worker                                            # ver el worker de la cola
+docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
 
 | Dirección | Qué es |
@@ -209,7 +309,7 @@ docker compose exec -T db psql -U saas -d saas_pedidos
 
 ## 4. Pruebas automáticas
 
-`docker compose exec -T app php artisan test` usa la base separada `saas_pedidos_test`. Si la configuración apuntara a la base de la demo, la prueba se detiene antes de borrar nada (`tests/TestCase.php`).
+`scripts\ejecutar-pruebas.ps1` ejecuta `php artisan test` en un contenedor temporal de la etapa `dev` (la imagen de producción no incluye PHPUnit) y usa la base separada `saas_pedidos_test`. Si la configuración apuntara a la base de la demo, la prueba se detiene antes de borrar nada (`tests/TestCase.php`).
 
 | Archivo | Qué comprueba |
 |---|---|

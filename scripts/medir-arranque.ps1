@@ -12,6 +12,7 @@ param(
 $Global:BaseUrl = $BaseUrl
 . "$PSScriptRoot\comun.ps1"
 Set-Location $Global:Raiz
+Asegurar-Env
 
 $archivo = Join-Path $Global:Resultados 'arranque.json'
 $res = [ordered]@{
@@ -30,13 +31,13 @@ if (Test-Path $archivo) {
 if ($Modo -in @('todo', 'primera')) {
     Escribir-Paso 'PRIMERA CONSTRUCCION: borrando contenedores, volumen, imagenes y cache de construccion'
     [void](Ejecutar 'docker compose down -v --remove-orphans')
-    [void](Ejecutar 'docker image rm -f saas-pedidos-laravel:latest postgres:16-alpine')
-    if (-not $ConservarImagenesBase) { [void](Ejecutar 'docker image rm -f php:8.4-cli-bookworm composer:2') }
+    [void](Ejecutar 'docker image rm -f saas-pedidos-api:1.0 saas-pedidos-web:1.0 saas-pedidos-db:1.0')
+    if (-not $ConservarImagenesBase) { [void](Ejecutar 'docker image rm -f php:8.4-fpm-alpine composer:2 nginxinc/nginx-unprivileged:1.27-alpine postgres:16-alpine redis:7.4-alpine') }
     [void](Ejecutar 'docker builder prune -af')
 
-    Escribir-Paso 'Construyendo la imagen de la API (docker compose build)'
+    Escribir-Paso 'Construyendo las imagenes (docker compose build)'
     $reloj = [System.Diagnostics.Stopwatch]::StartNew()
-    $codigo = Ejecutar 'docker compose build app' 'log-build.txt'
+    $codigo = Ejecutar 'docker compose build' 'log-build.txt'
     if ($codigo -ne 0) { Write-Host 'ERROR en docker compose build. Ver resultados\log-build.txt' -ForegroundColor Red; exit 1 }
     $tBuild = $reloj.Elapsed.TotalSeconds
 

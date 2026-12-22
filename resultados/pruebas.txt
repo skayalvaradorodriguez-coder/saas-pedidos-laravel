@@ -1,107 +1,216 @@
+ Image saas-pedidos-api:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 526B 0.0s done
+#1 DONE 0.0s
 
-   PASS  Tests\Unit\ExampleTest
-  ✓ that true is true                                                    0.01s  
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 5.31kB 0.0s done
+#2 DONE 0.0s
 
-   PASS  Tests\Unit\MoneyTest
-  ✓ convierte a centavos y de vuelta sin errores de redondeo             0.01s  
+#3 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 1.7s
 
-   PASS  Tests\Unit\OrderStatusTest
-  ✓ matriz de transiciones with data set "pendiente → pendiente"
-  ✓ matriz de transiciones with data set "pendiente → pagado"
-  ✓ matriz de transiciones with data set "pendiente → procesando"
-  ✓ matriz de transiciones with data set "pendiente → enviado"
-  ✓ matriz de transiciones with data set "pendiente → cancelado"
-  ✓ matriz de transiciones with data set "pagado → pendiente"
-  ✓ matriz de transiciones with data set "pagado → pagado"
-  ✓ matriz de transiciones with data set "pagado → procesando"
-  ✓ matriz de transiciones with data set "pagado → enviado"
-  ✓ matriz de transiciones with data set "pagado → cancelado"
-  ✓ matriz de transiciones with data set "procesando → pendiente"
-  ✓ matriz de transiciones with data set "procesando → pagado"
-  ✓ matriz de transiciones with data set "procesando → procesando"
-  ✓ matriz de transiciones with data set "procesando → enviado"
-  ✓ matriz de transiciones with data set "procesando → cancelado"
-  ✓ matriz de transiciones with data set "enviado → pendiente"
-  ✓ matriz de transiciones with data set "enviado → pagado"
-  ✓ matriz de transiciones with data set "enviado → procesando"
-  ✓ matriz de transiciones with data set "enviado → enviado"
-  ✓ matriz de transiciones with data set "enviado → cancelado"
-  ✓ matriz de transiciones with data set "cancelado → pendiente"
-  ✓ matriz de transiciones with data set "cancelado → pagado"
-  ✓ matriz de transiciones with data set "cancelado → procesando"
-  ✓ matriz de transiciones with data set "cancelado → enviado"
-  ✓ matriz de transiciones with data set "cancelado → cancelado"
-  ✓ estados finales
-  ✓ columnas de fecha
+#4 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
+#4 CACHED
 
-   PASS  Tests\Feature\ExampleTest
-  ✓ the application returns a successful response                        1.23s  
+#5 [internal] load metadata for docker.io/library/composer:2
+#5 ...
 
-   PASS  Tests\Feature\OrderApiTest
-  ✓ crea pedido descuenta stock y registra historial                     0.33s  
-  ✓ precio lo decide el servidor                                         0.10s  
-  ✓ stock insuficiente responde 409 y no cambia nada                     0.07s  
-  ✓ validaciones                                                         0.09s  
-  ✓ flujo completo pendiente pagado procesando enviado                   0.56s  
-  ✓ pago rechazado queda registrado y el pedido sigue pendiente          0.31s  
-  ✓ cancelar pedido pagado repone stock y reembolsa una sola vez         0.37s  
-  ✓ cliente no cancela un pedido que ya se esta procesando               0.43s  
-  ✓ cliente no ve ni cancela pedidos de otro cliente                     0.16s  
-  ✓ el pago encola la factura y la notificacion                          0.12s  
-  ✓ job genera la factura pdf y se descarga                              0.28s  
-  ✓ para pagar se usa el endpoint de pago                                0.12s  
-  ✓ kardex solo admin                                                    0.05s  
-  ✓ metricas en cabeceras                                                0.04s  
+#6 [internal] load metadata for docker.io/library/php:8.4-fpm-alpine
+#6 DONE 0.8s
 
-   PASS  Tests\Feature\OrmRelationsTest
-  ✓ belongs to many producto categoria con pivote                        0.15s  
-  ✓ belongs to many pedido producto con columnas extra                   0.07s  
-  ✓ has one direccion y belongs to                                       0.06s  
-  ✓ has many through tienda lineas de pedido                             0.08s  
-  ✓ morph many y morph to bitacora                                       0.09s  
-  ✓ historial de estados                                                 0.13s  
-  ✓ belongs to many usuarios roles tabla puente                          0.14s  
-  ✓ has many pagos y has one pago exitoso                                0.34s  
-  ✓ dashboard agrega con with sum y with count                           0.15s  
-  ✓ las consultas del listado no crecen con los pedidos                  0.29s  
+#5 [internal] load metadata for docker.io/library/composer:2
+#5 DONE 0.8s
 
-   PASS  Tests\Feature\TenantIsolationTest
-  ✓ tienda inexistente o inactiva responde 404                           0.05s  
-  ✓ la respuesta indica la tienda resuelta                               0.03s  
-  ✓ sin token responde 401                                               0.02s  
-  ✓ el token lleva claims de tienda rol y alcances                       0.06s  
-  ✓ token sin el alcance requerido responde 403                          0.04s  
-  ✓ token con claim de otra tienda responde 403                          0.03s  
-  ✓ cada tienda solo lista sus productos                                 0.07s  
-  ✓ id de otra tienda en la url responde 404                             0.05s  
-  ✓ admin no ve ni gestiona pedidos de otra tienda                       0.15s  
-  ✓ no se puede pedir un producto de otra tienda                         0.04s  
-  ✓ mismo email en dos tiendas y login aislado                           0.05s  
-  ✓ registro crea el cliente en la tienda de la url                      0.07s  
-  ✓ capa 1 global scope y tenant id automatico                           0.05s  
-  ✓ capa 2 row level security de postgresql                              0.06s  
-  ✓ no se puede guardar un registro de otra tienda                       0.03s  
-  ✓ rbac cliente no accede a rutas de admin                              0.07s  
+#7 [internal] load .dockerignore
+#7 transferring context: 868B 0.0s done
+#7 DONE 0.0s
 
-   PASS  Tests\Feature\WebViewsTest
-  ✓ portada lista las tiendas                                            0.09s  
-  ✓ catalogo muestra solo productos de la tienda y filtra por categoria  0.06s  
-  ✓ detalle de producto de otra tienda da 404                            0.05s  
-  ✓ login web por tienda                                                 0.28s  
-  ✓ invitado es enviado al login de su tienda                            0.04s  
-  ✓ sesion de otra tienda recibe 403                                     0.08s  
-  ✓ carrito y checkout crean el pedido con direccion                     0.24s  
-  ✓ checkout web con stock insuficiente vuelve con mensaje               0.07s  
-  ✓ no se agrega al carrito un producto de otra tienda                   0.03s  
-  ✓ carrito separado por tienda                                          0.03s  
-  ✓ cliente cancela su pedido desde la vista                             0.10s  
-  ✓ panel admin solo para administradores                                0.07s  
-  ✓ admin gestiona pedidos desde la vista                                0.42s  
-  ✓ pago con tarjeta desde la vista factura y notificaciones             0.30s  
-  ✓ admin crea producto con categorias y sku unico por tienda            0.08s  
-  ✓ admin ajusta stock y queda en el kardex                              0.06s  
-  ✓ registro web crea cliente en la tienda                               0.03s  
+#8 [internal] load build context
+#8 DONE 0.0s
 
-  Tests:    87 passed (339 assertions)
-  Duration: 8.85s
+#9 FROM docker.io/library/composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e
+#9 resolve docker.io/library/composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e
+#9 resolve docker.io/library/composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e 0.1s done
+#9 CACHED
+
+#10 [php-ext 1/2] FROM docker.io/library/php:8.4-fpm-alpine@sha256:d17ceb771c11fd5d5afa8c5a520224a0dc21fa9ed86800e5d7d0b5dd53305a8f
+#10 resolve docker.io/library/php:8.4-fpm-alpine@sha256:d17ceb771c11fd5d5afa8c5a520224a0dc21fa9ed86800e5d7d0b5dd53305a8f 0.1s done
+#10 DONE 0.1s
+
+#8 [internal] load build context
+#8 transferring context: 10.70kB 0.0s done
+#8 DONE 0.1s
+
+#11 [vendor 6/6] RUN composer dump-autoload --no-dev --optimize --no-scripts
+#11 CACHED
+
+#12 [runtime 1/2] COPY --from=vendor /app /var/www/html
+#12 CACHED
+
+#13 [php-ext 2/2] RUN apk add --no-cache --virtual .build-deps autoconf 		dpkg-dev dpkg 		file 		g++ 		gcc 		libc-dev 		make 		pkgconf 		re2c postgresql-dev linux-headers     && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl opcache     && pecl install redis     && docker-php-ext-enable redis     && apk del .build-deps     && rm -rf /tmp/pear
+#13 CACHED
+
+#14 [vendor 3/6] COPY composer.json composer.lock ./
+#14 CACHED
+
+#15 [php-base 10/11] RUN sed -i 's/\r$//' /usr/local/bin/entrypoint /usr/local/bin/healthcheck     && chmod 755 /usr/local/bin/entrypoint /usr/local/bin/healthcheck
+#15 CACHED
+
+#16 [vendor 5/6] COPY . .
+#16 CACHED
+
+#17 [php-base  5/11] RUN mv "/usr/local/etc/php/php.ini-production" "/usr/local/etc/php/php.ini"
+#17 CACHED
+
+#18 [php-base  8/11] COPY docker/app/entrypoint.sh /usr/local/bin/entrypoint
+#18 CACHED
+
+#19 [php-base  9/11] COPY docker/app/healthcheck.sh /usr/local/bin/healthcheck
+#19 CACHED
+
+#20 [php-base  6/11] COPY docker/app/php.ini /usr/local/etc/php/conf.d/zz-saas.ini
+#20 CACHED
+
+#21 [php-base  4/11] COPY --from=php-ext /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+#21 CACHED
+
+#22 [php-base  2/11] RUN apk add --no-cache libpq fcgi     && addgroup -S -g 1000 appuser     && adduser -S -D -H -u 1000 -G appuser -h /var/www/html -s /sbin/nologin appuser
+#22 CACHED
+
+#23 [php-base 11/11] WORKDIR /var/www/html
+#23 CACHED
+
+#24 [vendor 2/6] WORKDIR /app
+#24 CACHED
+
+#25 [vendor 4/6] RUN composer install --no-dev --no-interaction --no-progress --prefer-dist         --no-scripts --no-autoloader --ignore-platform-reqs
+#25 CACHED
+
+#26 [php-base  7/11] COPY docker/app/zz-www.conf /usr/local/etc/php-fpm.d/zz-www.conf
+#26 CACHED
+
+#27 [php-base  3/11] COPY --from=php-ext /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+#27 CACHED
+
+#28 [runtime 2/2] RUN php artisan package:discover --ansi     && mkdir -p storage/app/private storage/app/public storage/logs         storage/framework/cache/data storage/framework/sessions storage/framework/views storage/framework/testing         bootstrap/cache     && chown -R appuser:appuser storage bootstrap/cache     && chmod -R u=rwX,g=rX,o= storage bootstrap/cache
+#28 CACHED
+
+#29 [dev 1/2] COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+#29 DONE 0.1s
+
+#30 [dev 2/2] RUN composer install --no-interaction --no-progress --prefer-dist --no-scripts     && composer dump-autoload --optimize --no-scripts     && chown -R appuser:appuser vendor
+#30 0.945 Installing dependencies from lock file (including require-dev)
+#30 0.948 Verifying lock file contents can be installed on current platform.
+#30 1.739 Package operations: 35 installs, 0 updates, 0 removals
+#30 1.750   - Downloading fakerphp/faker (v1.24.1)
+#30 1.754   - Downloading laravel/pail (v1.3.0)
+#30 1.756   - Downloading laravel/pint (v1.32.3)
+#30 1.759   - Downloading symfony/yaml (v8.1.13)
+#30 1.760   - Downloading laravel/sail (v1.71.0)
+#30 1.765   - Downloading hamcrest/hamcrest-php (v3.0.0)
+#30 1.768   - Downloading mockery/mockery (1.6.15)
+#30 1.770   - Downloading filp/whoops (2.19.4)
+#30 1.772   - Downloading nunomaduro/collision (v8.9.6)
+#30 1.774   - Downloading staabm/side-effects-detector (1.0.5)
+#30 1.780   - Downloading sebastian/version (5.0.2)
+#30 1.783   - Downloading sebastian/type (5.1.3)
+#30 1.786   - Downloading sebastian/recursion-context (6.0.3)
+#30 1.786   - Downloading sebastian/object-reflector (4.0.1)
+#30 1.787   - Downloading sebastian/object-enumerator (6.0.1)
+#30 1.788   - Downloading sebastian/global-state (7.0.2)
+#30 1.790   - Downloading sebastian/exporter (6.3.2)
+#30 1.791   - Downloading sebastian/environment (7.2.1)
+#30 1.791   - Downloading sebastian/diff (6.0.2)
+#30 1.792   - Downloading sebastian/comparator (6.3.3)
+#30 1.793   - Downloading sebastian/code-unit (3.0.3)
+#30 1.793   - Downloading sebastian/cli-parser (3.0.2)
+#30 1.795   - Downloading phpunit/php-timer (7.0.1)
+#30 1.796   - Downloading phpunit/php-text-template (4.0.1)
+#30 1.798   - Downloading phpunit/php-invoker (5.0.1)
+#30 1.800   - Downloading phpunit/php-file-iterator (5.1.1)
+#30 1.803   - Downloading theseer/tokenizer (1.3.1)
+#30 1.804   - Downloading sebastian/lines-of-code (3.0.1)
+#30 1.805   - Downloading sebastian/complexity (4.0.1)
+#30 1.806   - Downloading sebastian/code-unit-reverse-lookup (4.0.1)
+#30 1.808   - Downloading phpunit/php-code-coverage (11.0.12)
+#30 1.808   - Downloading phar-io/version (3.2.1)
+#30 1.810   - Downloading phar-io/manifest (2.0.4)
+#30 1.811   - Downloading myclabs/deep-copy (1.14.0)
+#30 1.812   - Downloading phpunit/phpunit (11.5.58)
+#30 5.647   - Installing fakerphp/faker (v1.24.1): Extracting archive
+#30 5.654   - Installing laravel/pail (v1.3.0): Extracting archive
+#30 5.658   - Installing laravel/pint (v1.32.3): Extracting archive
+#30 5.664   - Installing symfony/yaml (v8.1.13): Extracting archive
+#30 5.667   - Installing laravel/sail (v1.71.0): Extracting archive
+#30 5.671   - Installing hamcrest/hamcrest-php (v3.0.0): Extracting archive
+#30 5.674   - Installing mockery/mockery (1.6.15): Extracting archive
+#30 5.680   - Installing filp/whoops (2.19.4): Extracting archive
+#30 5.687   - Installing nunomaduro/collision (v8.9.6): Extracting archive
+#30 5.692   - Installing staabm/side-effects-detector (1.0.5): Extracting archive
+#30 5.695   - Installing sebastian/version (5.0.2): Extracting archive
+#30 5.699   - Installing sebastian/type (5.1.3): Extracting archive
+#30 5.701   - Installing sebastian/recursion-context (6.0.3): Extracting archive
+#30 5.703   - Installing sebastian/object-reflector (4.0.1): Extracting archive
+#30 5.704   - Installing sebastian/object-enumerator (6.0.1): Extracting archive
+#30 5.705   - Installing sebastian/global-state (7.0.2): Extracting archive
+#30 5.707   - Installing sebastian/exporter (6.3.2): Extracting archive
+#30 5.711   - Installing sebastian/environment (7.2.1): Extracting archive
+#30 5.713   - Installing sebastian/diff (6.0.2): Extracting archive
+#30 5.714   - Installing sebastian/comparator (6.3.3): Extracting archive
+#30 5.715   - Installing sebastian/code-unit (3.0.3): Extracting archive
+#30 5.717   - Installing sebastian/cli-parser (3.0.2): Extracting archive
+#30 5.720   - Installing phpunit/php-timer (7.0.1): Extracting archive
+#30 5.722   - Installing phpunit/php-text-template (4.0.1): Extracting archive
+#30 5.723   - Installing phpunit/php-invoker (5.0.1): Extracting archive
+#30 5.725   - Installing phpunit/php-file-iterator (5.1.1): Extracting archive
+#30 5.727   - Installing theseer/tokenizer (1.3.1): Extracting archive
+#30 5.729   - Installing sebastian/lines-of-code (3.0.1): Extracting archive
+#30 5.730   - Installing sebastian/complexity (4.0.1): Extracting archive
+#30 5.733   - Installing sebastian/code-unit-reverse-lookup (4.0.1): Extracting archive
+#30 5.741   - Installing phpunit/php-code-coverage (11.0.12): Extracting archive
+#30 5.741   - Installing phar-io/version (3.2.1): Extracting archive
+#30 5.741   - Installing phar-io/manifest (2.0.4): Extracting archive
+#30 5.741   - Installing myclabs/deep-copy (1.14.0): Extracting archive
+#30 5.741   - Installing phpunit/phpunit (11.5.58): Extracting archive
+#30 6.725 Generating optimized autoload files
+#30 9.083 83 packages you are using are looking for funding.
+#30 9.083 Use the `composer fund` command to find out more!
+#30 9.371 Generating optimized autoload files
+#30 10.75 Generated optimized autoload files containing 6885 classes
+#30 DONE 46.8s
+
+#31 exporting to image
+#31 exporting layers
+#31 exporting layers 5.4s done
+#31 exporting manifest sha256:f4c69dece8b2a49964c4c74410115b4a8479b76e41f62f32e91495982f15cff7 0.0s done
+#31 exporting config sha256:090a945f32b5db36ef021c2d55b3bc140f58c6394f2a6ec037a9b8e6f623875c 0.0s done
+#31 exporting attestation manifest sha256:d7069cc04900a8c2585716957b882511ce34c11d7417c2df29f02104ff1b70a5 0.1s done
+#31 exporting manifest list sha256:8859fb7e4d09a1c5a6834c70fb920c90a1d63c4dd9aeac0725dabc6f5a883a04
+#31 exporting manifest list sha256:8859fb7e4d09a1c5a6834c70fb920c90a1d63c4dd9aeac0725dabc6f5a883a04 0.0s done
+#31 naming to docker.io/library/saas-pedidos-api:dev done
+#31 unpacking to docker.io/library/saas-pedidos-api:dev
+#31 unpacking to docker.io/library/saas-pedidos-api:dev 3.8s done
+#31 DONE 9.6s
+
+#32 resolving provenance for metadata file
+#32 DONE 0.0s
+ Image saas-pedidos-api:dev Built 
+ Container saas-pedidos-api-run-de7fe19e1168 Creating 
+ Container saas-pedidos-api-run-de7fe19e1168 Created 
+[2026-12-22 19:20:19] local.ERROR: The /var/www/html/bootstrap/cache directory must be present and writable. {"exception":"[object] (Exception(code: 0): The /var/www/html/bootstrap/cache directory must be present and writable. at /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/PackageManifest.php:179)
+[stacktrace]
+#0 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/PackageManifest.php(132): Illuminate\\Foundation\\PackageManifest->write()
+#1 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/PackageManifest.php(108): Illuminate\\Foundation\\PackageManifest->build()
+#2 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/PackageManifest.php(90): Illuminate\\Foundation\\PackageManifest->getManifest()
+#3 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/PackageManifest.php(79): Illuminate\\Foundation\\PackageManifest->config()
+#4 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/Bootstrap/RegisterFacades.php(26): Illuminate\\Foundation\\PackageManifest->aliases()
+#5 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(342): Illuminate\\Foundation\\Bootstrap\\RegisterFacades->bootstrap()
+#6 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(527): Illuminate\\Foundation\\Application->bootstrapWith()
+#7 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/Console/Kernel.php(198): Illuminate\\Foundation\\Console\\Kernel->bootstrap()
+#8 /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/Application.php(1235): Illuminate\\Foundation\\Console\\Kernel->handle()
+#9 /var/www/html/artisan(16): Illuminate\\Foundation\\Application->handleCommand()
+#10 {main}
+"} 
 

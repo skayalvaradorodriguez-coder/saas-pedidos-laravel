@@ -1,20 +1,51 @@
+# Lo que NO entra al contexto de construcción (ni a la imagen final)
 .git
 .github
+.gitignore
+.gitattributes
+.editorconfig
 .idea
 .vscode
 node_modules
 vendor
+
+# Secretos: el .env nunca se copia a la imagen (se inyecta con env_file)
 .env
 .env.*
 !.env.example
+
+# Archivos de Docker y documentación
+compose*.yaml
+docker-compose*.yml
+Dockerfile
+.dockerignore
+docker/postgres
+README.md
+*.md
+
+# Pruebas y herramientas de desarrollo (no van a producción)
+tests
+phpunit.xml
+.phpunit.cache
+bruno
+postman
+scripts
+resultados
+ejemplos
+
+# Archivos generados en tiempo de ejecución
 storage/logs/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*
+storage/framework/testing/*
+storage/app/private/*
+storage/app/public/*
 bootstrap/cache/*.php
+public/storage
 database/*.sqlite
-resultados
-postman
+
+# Varios
 *.zip
 *.docx
-bruno/**/.env
+*.log
